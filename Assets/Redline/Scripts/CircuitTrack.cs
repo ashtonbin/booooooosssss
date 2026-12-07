@@ -1,0 +1,368 @@
+using UnityEngine;
+
+namespace Redline
+{
+    /// <summary>Metre-scale road geometry for the original circuit or one open rally stage.</summary>
+    public sealed class CircuitTrack : MonoBehaviour
+    {
+        public float roadHalfWidth = 8.5f;
+        public float sidewalkWidth = 2.4f;
+        public Vector2[] Points { get; private set; }
+        public float Length { get; private set; }
+        public Bounds Bounds { get; private set; }
+        public Vector2 StartPosition { get; private set; }
+        public float StartHeadingDegrees { get; private set; }
+        public bool IsRally { get; private set; }
+
+        public struct Surface
+        {
+            public float distance;
+            public float progress;
+            public Vector2 point;
+            public Vector2 tangent;
+        }
+
+        float[] cumulative;
+        Material grassMaterial, sidewalkMaterial, roadMaterial, paintMaterial;
+        Texture2D grassTexture, sidewalkTexture, roadTexture, paintTexture;
+        bool built;
+
+        public void Build()
+        {
+            if (built) return;
+            built = true;
+            // A long main straight, a broad end bend, and a slower infield section.
+            Vector2[] knots = {
+                new Vector2(-120,-150), new Vector2(80,-150), new Vector2(245,-140),
+                new Vector2(305,-80), new Vector2(300,5), new Vector2(240,65),
+                new Vector2(150,70), new Vector2(95,80), new Vector2(65,135),
+                new Vector2(5,165), new Vector2(-65,145), new Vector2(-110,85),
+                new Vector2(-175,65), new Vector2(-260,65), new Vector2(-310,15),
+                new Vector2(-315,-70), new Vector2(-270,-135)
+            };
+            const int steps = 72;
+            Points = new Vector2[knots.Length * steps];
+            cumulative = new float[Points.Length + 1];
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+            Vector2 max = new Vector2(float.MinValue, float.MinValue);
+            for (int i = 0; i < knots.Length; ++i)
+            {
+                Vector2 a = knots[(i + knots.Length - 1) % knots.Length];
+                Vector2 b = knots[i];
+                Vector2 c = knots[(i + 1) % knots.Length];
+                Vector2 d = knots[(i + 2) % knots.Length];
+                for (int s = 0; s < steps; ++s)
+                {
+                    float t = s / (float)steps;
+                    Vector2 p = .5f * ((2 * b) + (-a + c) * t +
+                        (2 * a - 5 * b + 4 * c - d) * t * t +
+                        (-a + 3 * b - 3 * c + d) * t * t * t);
+                    Points[i * steps + s] = p;
+                    min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+                }
+            }
+            for (int i = 0; i < Points.Length; ++i)
+                cumulative[i + 1] = cumulative[i] + Vector2.Distance(Points[i], Points[(i + 1) % Points.Length]);
+            Length = cumulative[Points.Length];
+            Bounds = new Bounds((min + max) * .5f, max - min + Vector2.one * (roadHalfWidth + sidewalkWidth) * 2);
+            Vector2 startTangent = (Points[1] - Points[0]).normalized;
+            StartPosition = Points[0] - startTangent * 9f;
+            StartHeadingDegrees = Mathf.Atan2(startTangent.y, startTangent.x) * Mathf.Rad2Deg - 90f;
+
+            BuildMeshes(min, max, startTangent);
+        }
+
+        public void BuildRally()
+        {
+            if (built) return;
+            built = true;
+            IsRally = true;
+            roadHalfWidth = 6f;
+            sidewalkWidth = 1f;
+            // A single rising route: broad bends, two tight return hairpins, and
+            // separate parallel legs. The last straight leads directly into shelter.
+            Vector2[] knots = {
+                new Vector2(-120,-150), new Vector2(100,-150), new Vector2(300,-150),
+                new Vector2(390,-125), new Vector2(425,-75), new Vector2(410,-25),
+                new Vector2(350,0), new Vector2(230,0), new Vector2(185,45),
+                new Vector2(185,115), new Vector2(240,155), new Vector2(400,155),
+                new Vector2(580,155), new Vector2(610,165), new Vector2(625,185),
+                new Vector2(610,205), new Vector2(580,215), new Vector2(400,215),
+                new Vector2(270,240), new Vector2(250,290), new Vector2(290,335),
+                new Vector2(470,350), new Vector2(670,350), new Vector2(730,400),
+                new Vector2(730,470), new Vector2(670,510), new Vector2(510,510),
+                new Vector2(470,540), new Vector2(470,580), new Vector2(510,610),
+                new Vector2(700,610), new Vector2(880,610), new Vector2(910,622),
+                new Vector2(922,640), new Vector2(910,658), new Vector2(880,670),
+                new Vector2(710,670), new Vector2(650,715), new Vector2(650,780),
+                new Vector2(710,820), new Vector2(950,820), new Vector2(1100,820)
+            };
+            const int steps = 72;
+            Points = new Vector2[(knots.Length - 1) * steps + 1];
+            cumulative = new float[Points.Length + 1];
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+            Vector2 max = new Vector2(float.MinValue, float.MinValue);
+            for (int i = 0; i < knots.Length - 1; i++)
+            {
+                Vector2 b = knots[i], c = knots[i + 1];
+                Vector2 a = i == 0 ? b * 2 - c : knots[i - 1];
+                Vector2 d = i + 2 < knots.Length ? knots[i + 2] : c * 2 - b;
+                for (int s = 0; s < steps; s++)
+                {
+                    float t = s / (float)steps;
+                    Vector2 p = .5f * ((2 * b) + (-a + c) * t +
+                        (2 * a - 5 * b + 4 * c - d) * t * t +
+                        (-a + 3 * b - 3 * c + d) * t * t * t);
+                    Points[i * steps + s] = p;
+                    min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+                }
+            }
+            Points[Points.Length - 1] = knots[knots.Length - 1];
+            min = Vector2.Min(min, Points[Points.Length - 1]);
+            max = Vector2.Max(max, Points[Points.Length - 1]);
+            for (int i = 0; i < Points.Length - 1; i++)
+                cumulative[i + 1] = cumulative[i] + Vector2.Distance(Points[i], Points[i + 1]);
+            Length = cumulative[Points.Length - 1];
+            cumulative[Points.Length] = Length;
+            Bounds = new Bounds((min + max) * .5f, max - min + Vector2.one * (roadHalfWidth + sidewalkWidth) * 2);
+            Vector2 tangent = (Points[1] - Points[0]).normalized;
+            StartPosition = Points[0] + tangent * 5f;
+            StartHeadingDegrees = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg - 90f;
+            BuildMeshes(min, max, tangent);
+        }
+
+        void BuildMeshes(Vector2 min, Vector2 max, Vector2 startTangent)
+        {
+            grassTexture = MakeTexture(0);
+            sidewalkTexture = MakeTexture(1);
+            roadTexture = MakeTexture(2);
+            paintTexture = MakeTexture(3);
+            grassMaterial = MakeMaterial(grassTexture);
+            sidewalkMaterial = MakeMaterial(sidewalkTexture);
+            roadMaterial = MakeMaterial(roadTexture);
+            paintMaterial = MakeMaterial(paintTexture);
+            MakeGround(min - Vector2.one * 500, max + Vector2.one * 500);
+            MakeRibbon("Concrete sidewalk", roadHalfWidth + sidewalkWidth, 1, sidewalkMaterial, .12f);
+            MakeRibbon("Asphalt", roadHalfWidth, 2, roadMaterial, .22f);
+            MakeEdge("Inside edge", roadHalfWidth - .42f);
+            MakeEdge("Outside edge", -roadHalfWidth + .42f);
+            MakeStartLine(startTangent);
+        }
+
+        /// <summary>Closest segment projection; progress follows the racing direction from the start line.</summary>
+        public Surface GetNearest(Vector2 position)
+        {
+            if (Points == null || Points.Length == 0) return new Surface { distance = float.MaxValue, tangent = Vector2.up };
+            float best = float.MaxValue;
+            Surface result = default;
+            int segmentCount = IsRally ? Points.Length - 1 : Points.Length;
+            for (int i = 0; i < segmentCount; ++i)
+            {
+                Vector2 a = Points[i], delta = Points[(i + 1) % Points.Length] - a;
+                float len2 = delta.sqrMagnitude;
+                float t = len2 > .0001f ? Mathf.Clamp01(Vector2.Dot(position - a, delta) / len2) : 0;
+                Vector2 point = a + delta * t;
+                float distance2 = (position - point).sqrMagnitude;
+                if (distance2 >= best) continue;
+                best = distance2;
+                float length = Mathf.Sqrt(len2);
+                result.point = point;
+                result.tangent = length > .0001f ? delta / length : Vector2.up;
+                result.progress = (cumulative[i] + length * t) / Length;
+            }
+            result.distance = Mathf.Sqrt(best);
+            return result;
+        }
+
+        public Surface GetAtDistance(float meters)
+        {
+            if (Points == null || Points.Length < 2) return new Surface { tangent = Vector2.up };
+            float distance = IsRally ? Mathf.Clamp(meters, 0, Length) : Mathf.Repeat(meters, Length);
+            int lastSegment = IsRally ? Points.Length - 2 : Points.Length - 1;
+            int low = 0, high = lastSegment;
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (cumulative[middle + 1] < distance) low = middle + 1;
+                else high = middle;
+            }
+            Vector2 a = Points[low], delta = Points[(low + 1) % Points.Length] - a;
+            float length = delta.magnitude;
+            float t = length > .0001f ? Mathf.Clamp01((distance - cumulative[low]) / length) : 0;
+            return new Surface { point = a + delta * t, tangent = length > .0001f ? delta / length : Vector2.up,
+                progress = distance / Length, distance = 0 };
+        }
+
+        void MakeGround(Vector2 min, Vector2 max)
+        {
+            Vector3[] v = { new Vector3(min.x,min.y,0), new Vector3(max.x,min.y,0),
+                new Vector3(min.x,max.y,0), new Vector3(max.x,max.y,0) };
+            Vector2[] uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; ++i) uv[i] = new Vector2(v[i].x, v[i].y) * .09f;
+            MakeMesh("Grass", v, uv, new[] { 0, 2, 1, 1, 2, 3 }, grassMaterial, 0);
+        }
+
+        Vector2 NormalAt(int i)
+        {
+            int next = IsRally ? Mathf.Min(i + 1, Points.Length - 1) : (i + 1) % Points.Length;
+            int previous = IsRally ? Mathf.Max(i - 1, 0) : (i + Points.Length - 1) % Points.Length;
+            Vector2 tangent = (Points[next] - Points[previous]).normalized;
+            return new Vector2(-tangent.y, tangent.x);
+        }
+
+        void MakeRibbon(string title, float halfWidth, int order, Material material, float textureScale)
+        {
+            int count = Points.Length;
+            int rows = IsRally ? count : count + 1;
+            Vector3[] vertices = new Vector3[rows * 2];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[(rows - 1) * 6];
+            for (int i = 0; i < rows; ++i)
+            {
+                Vector2 p = Points[i % count], n = NormalAt(i % count);
+                vertices[i * 2] = p - n * halfWidth;
+                vertices[i * 2 + 1] = p + n * halfWidth;
+                uv[i * 2] = (Vector2)vertices[i * 2] * textureScale;
+                uv[i * 2 + 1] = (Vector2)vertices[i * 2 + 1] * textureScale;
+                if (i == rows - 1) continue;
+                int o = i * 6, j = i * 2;
+                triangles[o] = j; triangles[o + 1] = j + 1; triangles[o + 2] = j + 2;
+                triangles[o + 3] = j + 1; triangles[o + 4] = j + 3; triangles[o + 5] = j + 2;
+            }
+            MakeMesh(title, vertices, uv, triangles, material, order);
+        }
+
+        void MakeEdge(string title, float offset)
+        {
+            int count = Points.Length;
+            int rows = IsRally ? count : count + 1;
+            Vector3[] vertices = new Vector3[rows * 2];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[(rows - 1) * 6];
+            for (int i = 0; i < rows; ++i)
+            {
+                Vector2 n = NormalAt(i % count), p = Points[i % count] + n * offset;
+                vertices[i * 2] = p - n * .065f;
+                vertices[i * 2 + 1] = p + n * .065f;
+                uv[i * 2] = new Vector2(0, cumulative[i] * .2f);
+                uv[i * 2 + 1] = new Vector2(1, cumulative[i] * .2f);
+                if (i == rows - 1) continue;
+                int o = i * 6, j = i * 2;
+                triangles[o] = j; triangles[o + 1] = j + 1; triangles[o + 2] = j + 2;
+                triangles[o + 3] = j + 1; triangles[o + 4] = j + 3; triangles[o + 5] = j + 2;
+            }
+            MakeMesh(title, vertices, uv, triangles, paintMaterial, 3);
+        }
+
+        void MakeStartLine(Vector2 tangent)
+        {
+            Vector2 normal = new Vector2(-tangent.y, tangent.x);
+            const int columns = 16;
+            Vector3[] vertices = new Vector3[columns * 2 * 4];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[columns * 2 * 6];
+            Color[] colors = new Color[vertices.Length];
+            for (int row = 0; row < 2; ++row)
+            for (int col = 0; col < columns; ++col)
+            {
+                int cell = row * columns + col, j = cell * 4, o = cell * 6;
+                Vector2 a = Points[0] + normal * Mathf.Lerp(-roadHalfWidth, roadHalfWidth, col / (float)columns) + tangent * (row * .9f);
+                Vector2 across = normal * (roadHalfWidth * 2 / columns), along = tangent * .9f;
+                vertices[j] = a; vertices[j + 1] = a + across;
+                vertices[j + 2] = a + along; vertices[j + 3] = a + across + along;
+                for (int k = 0; k < 4; ++k) colors[j + k] = (row + col) % 2 == 0 ? new Color(.78f,.78f,.71f) : new Color(.12f,.14f,.14f);
+                triangles[o] = j; triangles[o + 1] = j + 1; triangles[o + 2] = j + 2;
+                triangles[o + 3] = j + 1; triangles[o + 4] = j + 3; triangles[o + 5] = j + 2;
+            }
+            // Unlit mesh shaders do not consistently use vertex colors. One shared checker texture does.
+            Texture2D checker = new Texture2D(columns, 2, TextureFormat.RGBA32, false);
+            checker.name = "Worn start line"; checker.filterMode = FilterMode.Point; checker.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < 2; ++y) for (int x = 0; x < columns; ++x)
+                checker.SetPixel(x, y, (x + y) % 2 == 0 ? new Color(.78f,.78f,.71f) : new Color(.12f,.14f,.14f));
+            checker.Apply();
+            for (int row = 0; row < 2; ++row) for (int col = 0; col < columns; ++col)
+            {
+                int j = (row * columns + col) * 4;
+                Vector2 center = new Vector2((col + .5f) / columns, (row + .5f) / 2f);
+                uv[j] = uv[j + 1] = uv[j + 2] = uv[j + 3] = center;
+            }
+            MakeMesh("Start finish", vertices, uv, triangles, MakeMaterial(checker), 4);
+        }
+
+        void MakeMesh(string title, Vector3[] vertices, Vector2[] uv, int[] triangles, Material material, int order)
+        {
+            GameObject child = new GameObject(title);
+            child.transform.SetParent(transform, false);
+            // Depth and sorting both agree, including URP's 2D renderer.
+            child.transform.localPosition = new Vector3(0, 0, -order * .01f);
+            Mesh mesh = new Mesh { name = title + " mesh" };
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
+            var vertexColors = new Color32[vertices.Length];
+            for (int i = 0; i < vertexColors.Length; i++) vertexColors[i] = new Color32(255, 255, 255, 255);
+            mesh.colors32 = vertexColors;
+            mesh.RecalculateBounds(); mesh.RecalculateNormals();
+            child.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = child.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.sortingOrder = order;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        static Material MakeMaterial(Texture2D texture)
+        {
+            Shader shader = Resources.Load<Shader>("RedlineUnlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Unlit/Texture");
+            Material material = new Material(shader) { name = texture.name + " material" };
+            material.mainTexture = texture;
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+            if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0);
+            return material;
+        }
+
+        static Texture2D MakeTexture(int type)
+        {
+            const int size = 128;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.name = new[] { "Bland grass", "Concrete slabs", "Asphalt aggregate", "Worn white paint" }[type];
+            texture.wrapMode = TextureWrapMode.Repeat; texture.filterMode = FilterMode.Bilinear;
+            Color[] pixels = new Color[size * size];
+            uint seed = (uint)(83117 + type * 9137);
+            for (int y = 0; y < size; ++y)
+            for (int x = 0; x < size; ++x)
+            {
+                seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+                float noise = (seed & 65535) / 65535f - .5f;
+                float broad = Mathf.Sin(x * Mathf.PI * 2 / size) * Mathf.Cos(y * Mathf.PI * 4 / size);
+                Color c;
+                if (type == 0)
+                {
+                    float v = noise * .035f + broad * .009f;
+                    c = new Color(.34f + v, .405f + v, .265f + v * .7f);
+                    if ((seed & 255) < 15) c += new Color(.014f, .022f, .005f);
+                }
+                else if (type == 1)
+                {
+                    float seam = (x % 32 < 1 || y % 32 < 1) ? -.06f : 0;
+                    float v = noise * .026f + seam;
+                    c = new Color(.57f + v, .585f + v, .55f + v);
+                }
+                else if (type == 2)
+                {
+                    float v = noise * .035f + broad * .005f;
+                    c = new Color(.235f + v, .25f + v, .25f + v);
+                }
+                else
+                {
+                    float v = noise * .035f;
+                    c = new Color(.75f + v, .76f + v, .69f + v);
+                }
+                c.a = 1; pixels[y * size + x] = c;
+            }
+            texture.SetPixels(pixels); texture.Apply(true, false);
+            return texture;
+        }
+    }
+}

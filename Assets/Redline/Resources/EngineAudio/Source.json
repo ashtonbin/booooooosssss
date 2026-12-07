@@ -1,0 +1,244 @@
+{
+  "source": {
+    "url": "https://www.youtube.com/watch?v=nvCuu43W9no&t=56s",
+    "title": "Dodge Demon 170 ENGINE RAW AUDIO",
+    "channel": "Philip Blank",
+    "referenceStartSeconds": 56,
+    "rpmCalibration": "Signal-based estimates, without tachometer readings."
+  },
+  "sampleRate": 48000,
+  "loops": [
+    {
+      "file": "rpm_0900.wav",
+      "sourceStart": 55.0,
+      "sourceEnd": 56.1,
+      "referenceRpm": 900,
+      "rpm": 900,
+      "gain": 1,
+      "seconds": 0.7562708333333333,
+      "seamCorrelation": 0.9935602017187077,
+      "pitchStabilized": false,
+      "lowCutHz": 0,
+      "rms": 0.19,
+      "peak": 0.33622130783534426,
+      "seamStep": 0.001085099797070388,
+      "blowerFile": "blower_0900.wav",
+      "blowerRms": 0.0,
+      "blowerToOriginalRms": 0.0,
+      "blowerPeak": 0.0,
+      "blowerBandsMeasured": [],
+      "blowerLowBandEnergyFraction": 0.0,
+      "blowerQuantizationRms": 0.0,
+      "residualRms": 0.18999421286804247,
+      "residualSeamStep": 0.0010986328125,
+      "stemReconstructionMaximumError": 0.0
+    },
+    {
+      "file": "rpm_1470.wav",
+      "sourceStart": 16.5,
+      "sourceEnd": 17.8,
+      "referenceRpm": 1470,
+      "rpm": 1470,
+      "gain": 1,
+      "seconds": 1.0573958333333333,
+      "seamCorrelation": 0.9888572186189073,
+      "pitchStabilized": false,
+      "lowCutHz": 0,
+      "rms": 0.19,
+      "peak": 0.4130175775623564,
+      "seamStep": 0.0036479804360778495,
+      "blowerFile": "blower_1470.wav",
+      "blowerRms": 0.014726449055155312,
+      "blowerToOriginalRms": 0.07750999450089692,
+      "blowerPeak": 0.04278564453125,
+      "blowerBandsMeasured": [
+        {
+          "peakHz": 781.1644172987884,
+          "crankOrder": 31.884261930562793,
+          "halfWidthHz": 9,
+          "transitionHz": 9
+        },
+        {
+          "peakHz": 1562.3288345975768,
+          "crankOrder": 63.76852386112559,
+          "halfWidthHz": 16,
+          "transitionHz": 14
+        }
+      ],
+      "blowerLowBandEnergyFraction": 5.184388838141721e-11,
+      "blowerQuantizationRms": 8.793036663454579e-06,
+      "residualRms": 0.18942127689143534,
+      "residualSeamStep": 0.002288818359375,
+      "stemReconstructionMaximumError": 0.0
+    },
+    {
+      "file": "rpm_1800.wav",
+      "sourceStart": 56.9,
+      "sourceEnd": 57.1,
+      "referenceRpm": 1800,
+      "rpm": 1800,
+      "gain": 1,
+      "seconds": 0.11525,
+      "seamCorrelation": 0.6343318830698279,
+      "pitchStabilized": true,
+      "lowCutHz": 0,
+      "rms": 0.19,
+      "peak": 0.5054155752008668,
+      "seamStep": 0.0022747507101398695,
+      "blowerFile": "blower_1800.wav",
+      "blowerRms": 0.0,
+      "blowerToOriginalRms": 0.0,
+      "blowerPeak": 0.0,
+      "blowerBandsMeasured": [],
+      "blowerLowBandEnergyFraction": 0.0,
+      "blowerQuantizationRms": 0.0,
+      "residualRms": 0.18999430056987454,
+      "residualSeamStep": 0.002288818359375,
+      "stemReconstructionMaximumError": 0.0
+    },
+    {
+      "file": "rpm_3300.wav",
+      "sourceStart": 57.9,
+      "sourceEnd": 58.25,
+      "referenceRpm": 3300,
+      "rpm": 3300,
+      "gain": 1,
+      "seconds": 0.25595833333333334,
+      "seamCorrelation": 0.9148208638865757,
+      "pitchStabilized": true,
+      "lowCutHz": 0,
+      "rms": 0.19,
+      "peak": 0.5137505372227446,
+      "seamStep": 0.011393248621612367,
+      "blowerFile": "blower_3300.wav",
+      "blowerRms": 0.017488938910384194,
+      "blowerToOriginalRms": 0.09204979411164001,
+      "blowerPeak": 0.0635986328125,
+      "blowerBandsMeasured": [
+        {
+          "peakHz": 714.9601172065766,
+          "crankOrder": 12.999274858301392,
+          "halfWidthHz": 10,
+          "transitionHz": 10
+        },
+        {
+          "peakHz": 1433.827120299528,
+          "crankOrder": 26.06958400544596,
+          "halfWidthHz": 18,
+          "transitionHz": 16
+        },
+        {
+          "peakHz": 2160.5078951652285,
+          "crankOrder": 39.28196173027688,
+          "halfWidthHz": 25,
+          "transitionHz": 20
+        }
+      ],
+      "blowerLowBandEnergyFraction": 7.330693844020715e-11,
+      "blowerQuantizationRms": 8.811588979067316e-06,
+      "residualRms": 0.18911515159252665,
+      "residualSeamStep": 0.01300048828125,
+      "stemReconstructionMaximumError": 0.0
+    },
+    {
+      "file": "rpm_4700.wav",
+      "sourceStart": 86.05,
+      "sourceEnd": 86.4,
+      "referenceRpm": 4700,
+      "rpm": 4700,
+      "gain": 1,
+      "seconds": 0.26727083333333335,
+      "seamCorrelation": 0.8731149407921988,
+      "pitchStabilized": true,
+      "lowCutHz": 120,
+      "rms": 0.19000000000000003,
+      "peak": 0.47110968150060517,
+      "seamStep": 0.01889689206069939,
+      "blowerFile": "blower_4700.wav",
+      "blowerRms": 0.16775788152559665,
+      "blowerToOriginalRms": 0.8829627495189222,
+      "blowerPeak": 0.302581787109375,
+      "blowerBandsMeasured": [
+        {
+          "peakHz": 1017.6942863824148,
+          "crankOrder": 12.991841953818062,
+          "halfWidthHz": 25,
+          "transitionHz": 20
+        },
+        {
+          "peakHz": 2035.3885727648296,
+          "crankOrder": 25.983683907636124,
+          "halfWidthHz": 42,
+          "transitionHz": 30
+        },
+        {
+          "peakHz": 3053.0828591472446,
+          "crankOrder": 38.97552586145419,
+          "halfWidthHz": 58,
+          "transitionHz": 40
+        },
+        {
+          "peakHz": 4074.5186686413595,
+          "crankOrder": 52.015131940102464,
+          "halfWidthHz": 72,
+          "transitionHz": 50
+        }
+      ],
+      "blowerLowBandEnergyFraction": 3.914424484253798e-10,
+      "blowerQuantizationRms": 8.826369339483573e-06,
+      "residualRms": 0.08839299877883428,
+      "residualSeamStep": 0.00714111328125,
+      "stemReconstructionMaximumError": 0.0
+    },
+    {
+      "file": "rpm_6000.wav",
+      "sourceStart": 82.7,
+      "sourceEnd": 83.08,
+      "referenceRpm": 6000,
+      "rpm": 6000,
+      "gain": 1,
+      "seconds": 0.2992708333333333,
+      "seamCorrelation": 0.8415458374203822,
+      "pitchStabilized": false,
+      "lowCutHz": 110,
+      "rms": 0.18999999999999997,
+      "peak": 0.5669078947986684,
+      "seamStep": 0.028549903893063944,
+      "blowerFile": "blower_6000.wav",
+      "blowerRms": 0.13640742465831507,
+      "blowerToOriginalRms": 0.7179553191810092,
+      "blowerPeak": 0.302215576171875,
+      "blowerBandsMeasured": [
+        {
+          "peakHz": 1309.8503306648104,
+          "crankOrder": 13.098503306648103,
+          "halfWidthHz": 28,
+          "transitionHz": 24
+        },
+        {
+          "peakHz": 2623.042116254786,
+          "crankOrder": 26.23042116254786,
+          "halfWidthHz": 48,
+          "transitionHz": 38
+        },
+        {
+          "peakHz": 3939.575356769927,
+          "crankOrder": 39.39575356769927,
+          "halfWidthHz": 65,
+          "transitionHz": 50
+        },
+        {
+          "peakHz": 5249.4256874347375,
+          "crankOrder": 52.49425687434737,
+          "halfWidthHz": 80,
+          "transitionHz": 60
+        }
+      ],
+      "blowerLowBandEnergyFraction": 2.392043969978156e-10,
+      "blowerQuantizationRms": 8.76331448589565e-06,
+      "residualRms": 0.13193341985299648,
+      "residualSeamStep": 0.001739501953125,
+      "stemReconstructionMaximumError": 0.0
+    }
+  ]
+}
