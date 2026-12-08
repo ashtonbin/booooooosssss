@@ -273,7 +273,7 @@ namespace Redline
                 GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel); GUI.color=Color.white;
                 if(State!=StageState.Finished && laughingEmoji)
                     GUI.DrawTexture(new Rect(720,145,160,160),laughingEmoji,ScaleMode.ScaleToFit,true);
-                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : State==StageState.Crashed?"YOU CRASHED":"IT CAUGHT YOU",text);
+                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : State==StageState.Crashed?"YOU CRASHED":"JOEY CAUGHT YOU",text);
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
                 if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
