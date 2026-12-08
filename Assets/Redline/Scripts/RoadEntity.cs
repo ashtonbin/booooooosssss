@@ -8,8 +8,6 @@ namespace Redline
         RedlineBootstrap game;
         Material material;
         GameObject face;
-        GameObject mist;
-        Material mistMaterial;
         AudioSource presence;
         public float Proximity { get; private set; }
         public float PresenceVolume => presence ? presence.volume : 0;
@@ -21,6 +19,7 @@ namespace Redline
         bool animatedGif;
         float[] frameEnds;
         float animationDuration;
+        Vector4[] frameBounds;
         public void Initialize(RedlineBootstrap owner)
         {
             game=owner;
@@ -30,10 +29,17 @@ namespace Redline
             if(animatedGif)
             {
                 var lines=timing.text.Trim().Split('\n'); frameEnds=new float[lines.Length];
+                var bounds=Resources.Load<TextAsset>("A5EntityBounds").text.Trim().Split('\n');
+                frameBounds=new Vector4[lines.Length];
                 for(int i=0;i<lines.Length;i++)
                 {
                     animationDuration+=float.Parse(lines[i],System.Globalization.CultureInfo.InvariantCulture);
                     frameEnds[i]=animationDuration;
+                    var values=bounds[i].Split(',');
+                    frameBounds[i]=new Vector4(float.Parse(values[0],System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(values[1],System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(values[2],System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(values[3],System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
             else atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
@@ -43,10 +49,6 @@ namespace Redline
             face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
             face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
             var renderer=face.GetComponent<MeshRenderer>(); renderer.sharedMaterial=material; renderer.sortingOrder=25;
-            mistMaterial=new Material(Resources.Load<Shader>("EntityMist"));
-            mist=GameObject.CreatePrimitive(PrimitiveType.Quad); mist.name="Violent red entity mist";
-            mist.transform.SetParent(transform,false);Destroy(mist.GetComponent<Collider>());
-            var mistRenderer=mist.GetComponent<MeshRenderer>();mistRenderer.sharedMaterial=mistMaterial;mistRenderer.sortingOrder=24;
             presence=gameObject.AddComponent<AudioSource>();presence.clip=Resources.Load<AudioClip>("EntityAudio/Presence");
             presence.loop=true;presence.spatialBlend=0;presence.volume=0;presence.playOnAwake=false;presence.Play();
         }
@@ -54,7 +56,7 @@ namespace Redline
         {
             if(!face || !game.Rally) return;
             bool visible=game.IsRally&&game.Started&&game.Rally.HasStarted&&game.Rally.State!=RallyStage.StageState.Finished;
-            face.SetActive(visible);mist.SetActive(visible);
+            face.SetActive(visible);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
             float level=visible&&!game.Paused&&game.Rally.State==RallyStage.StageState.Racing ? .11f+.21f*Proximity*Proximity : 0;
             if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
@@ -69,6 +71,7 @@ namespace Redline
                 if(CurrentFrame<0)CurrentFrame=~CurrentFrame;
                 CurrentFrame=Mathf.Min(CurrentFrame,frameEnds.Length-1);
                 material.SetFloat("_Frame",CurrentFrame);
+                material.SetVector("_ContentRect",frameBounds[CurrentFrame]);
             }
             else
             {
@@ -82,16 +85,16 @@ namespace Redline
             face.transform.position=new Vector3(WorldPosition.x,WorldPosition.y,-.30f);
             // Faces stay readable from the overhead camera while their position follows every road bend.
             float size=17+Mathf.Sin(Time.time*11)*1.1f;
-            face.transform.localScale=new Vector3(size*(1+.06f*Mathf.Sin(Time.time*17)),size,1);
+            Vector4 bounds=animatedGif?frameBounds[CurrentFrame]:new Vector4(0,0,1,1);
+            float longest=Mathf.Max(bounds.z,bounds.w);
+            face.transform.localScale=new Vector3(size*bounds.z/longest*(1+.06f*Mathf.Sin(Time.time*17)),size*bounds.w/longest,1);
             face.transform.rotation=Quaternion.Euler(0,0,Mathf.Sin(Time.time*9)*7);
-            mist.transform.position=new Vector3(WorldPosition.x,WorldPosition.y,-.28f);
-            mist.transform.localScale=Vector3.one*(size*2.7f);mistMaterial.SetFloat("_Clock",Time.time);
             if(!game.Paused&&game.Rally.State==RallyStage.StageState.Racing&&!game.Overview)
             {
                 float amount=Proximity*Proximity*.18f;
                 game.View.transform.position+=new Vector3(Mathf.Sin(Time.time*47)+.4f*Mathf.Sin(Time.time*79),Mathf.Sin(Time.time*53),0)*amount;
             }
         }
-        void OnDestroy(){if(material)Destroy(material);if(face)Destroy(face);if(mist)Destroy(mist);if(mistMaterial)Destroy(mistMaterial);}
+        void OnDestroy(){if(material)Destroy(material);if(face)Destroy(face);}
     }
 }

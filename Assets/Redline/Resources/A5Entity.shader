@@ -1,6 +1,6 @@
 Shader "Redline/A5Entity"
 {
-    Properties { _MainTex("Animation",2D)="white"{} _Frame("Frame",Float)=0 }
+    Properties { _MainTex("Animation",2D)="white"{} _Frame("Frame",Float)=0 _ContentRect("Visible frame",Vector)=(0,0,1,1) }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
@@ -16,11 +16,13 @@ Shader "Redline/A5Entity"
             struct V {float4 positionCS:SV_POSITION;float2 uv:TEXCOORD0;};
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float _Frame;
+            float4 _ContentRect;
             V Vert(A i){V o;o.positionCS=TransformObjectToHClip(i.positionOS.xyz);o.uv=i.uv;return o;}
             half4 Frag(V i):SV_Target
             {
                 float2 tile=float2(fmod(_Frame,17),16-floor(_Frame/17));
-                return SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,(tile+clamp(i.uv,.002,.998))/17);
+                float2 uv=_ContentRect.xy+i.uv*_ContentRect.zw;
+                return SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,(tile+uv)/17);
             }
             ENDHLSL
         }
