@@ -29,6 +29,7 @@ namespace Redline
         RedlineBootstrap game;
         float routeDistance, finishHold, fade, warningFlash, roadClearUntil;
         int warningIndex = -1;
+        float crashTime;
         Texture2D pixel;
         GUIStyle text, small, button;
         Font font;
@@ -55,6 +56,7 @@ namespace Redline
             RestrictedActive = HazardWarningActive = false;
             RestrictedSecondsRemaining = 10; warningIndex = -1; warningFlash = roadClearUntil = 0;
             game.Car.Visual.gameObject.SetActive(true);
+            CrashBurst.ClearAll();
             game.Car.HoldForThrottle = game.IsRally;
             if (game.Atmosphere) game.Atmosphere.SetFog(FogDistance, game.IsRally);
             UpdateNote();
@@ -88,6 +90,7 @@ namespace Redline
                 if(game.Car.LastHazardImpact>0)
                 {
                     CrashBurst.Create(game.Car.RenderPosition);State=StageState.Crashed;
+                    crashTime=Time.unscaledTime;
                     game.Car.Visual.gameObject.SetActive(false);game.Car.Running=false;game.Car.Engine.SetPaused(true);return;
                 }
                 var surface = game.Track.GetNearest(game.Car.transform.position);
@@ -109,7 +112,7 @@ namespace Redline
                     routeDistance = distance;
                     ProgressDistance = Mathf.Max(ProgressDistance, distance);
                 }
-                float fogSpeed = 12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11);
+                float fogSpeed = 3f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
                 FogDistance += fogSpeed * dt;
                 game.Atmosphere.SetFog(FogDistance, true);
                 UpdateNote();
@@ -142,7 +145,8 @@ namespace Redline
         void Update()
         {
             bool ended = State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed;
-            fade = Mathf.MoveTowards(fade, ended ? 1 : 0, Time.unscaledDeltaTime * (State==StageState.Crashed?.6f:1.8f));
+            bool showEnd = State!=StageState.Crashed || Time.unscaledTime-crashTime>1.4f;
+            fade = Mathf.MoveTowards(fade, ended&&showEnd ? 1 : 0, Time.unscaledDeltaTime * (State==StageState.Crashed?.6f:1.8f));
             warningFlash = Mathf.MoveTowards(warningFlash,0,Time.unscaledDeltaTime*1.6f);
         }
 
@@ -258,6 +262,7 @@ namespace Redline
                 if (GUI.Button(new Rect(580,410,200,50),"Resume",button)) game.TogglePause();
                 if (GUI.Button(new Rect(820,410,200,50),"Main menu",button)) ReturnToMenu();
             }
+            else if (State==StageState.Crashed && Time.unscaledTime-crashTime<1.4f) { }
             else if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed)
             {
                 GUI.color = new Color(.025f,.031f,.038f,fade*.96f);

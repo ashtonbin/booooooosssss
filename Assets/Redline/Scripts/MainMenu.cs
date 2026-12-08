@@ -15,7 +15,7 @@ namespace Redline
         public bool VehicleImageLoaded => vehicle != null;
 
         readonly string[] choices = { "Start", "Vehicles", "Quit" };
-        readonly string[] stages = { "Night rally", "Original circuit", "Back" };
+        readonly string[] stages = { "Main game", "Placeholder", "Back" };
         int selected;
         Texture2D white, clear, vehicle;
         GUIStyle label, button;

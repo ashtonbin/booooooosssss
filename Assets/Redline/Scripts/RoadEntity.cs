@@ -39,7 +39,7 @@ namespace Redline
             bool visible=game.IsRally&&game.Started&&game.Rally.HasStarted&&game.Rally.State!=RallyStage.StageState.Finished;
             face.SetActive(visible);mist.SetActive(visible);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
-            float level=visible&&!game.Paused&&game.Rally.State==RallyStage.StageState.Racing ? .025f+.295f*Proximity*Proximity : 0;
+            float level=visible&&!game.Paused&&game.Rally.State==RallyStage.StageState.Racing ? .11f+.21f*Proximity*Proximity : 0;
             if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
             if(!visible)return;
             float distance=game.Rally.FogDistance;

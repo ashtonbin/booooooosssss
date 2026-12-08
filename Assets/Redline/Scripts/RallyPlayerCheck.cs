@@ -301,6 +301,9 @@ namespace Redline
             game.View.transform.position=game.Car.RenderPosition+new Vector3(0,0,-10);
             yield return new WaitForSecondsRealtime(.12f);
             yield return new WaitForEndOfFrame(); Capture("crash-explosion.png"); yield return null;
+            yield return new WaitForSecondsRealtime(.38f);
+            Require(FindFirstObjectByType<CrashBurst>().ImageLoaded,"Crash must display the supplied explosion image.");
+            yield return new WaitForEndOfFrame(); Capture("crash-secondary-blast.png"); yield return null;
 
             // Advance only in valid short route increments. This exercises production
             // progress/pace-note logic without adding test-only gameplay shortcuts.

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Redline
 {
@@ -57,6 +57,7 @@ namespace Redline
         void OnGUI()
         {
             if (!Game || !Game.Car || !Game.Started || Event.current.type != EventType.Repaint) return;
+            if (Game.IsRally && Game.Rally.State == RallyStage.StageState.Crashed) return;
             Prepare(); Rect bounds = ScreenBounds;
             Matrix4x4 previous = GUI.matrix; Color previousColor = GUI.color;
             GUI.color = Color.white;
