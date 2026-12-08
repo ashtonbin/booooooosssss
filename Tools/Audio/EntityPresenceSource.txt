@@ -1,0 +1,3 @@
+Reference: https://static.wikia.nocookie.net/rooms-of-chaos/images/2/25/Ark.mp3/revision/latest?cb=20231130123040
+Prepared as a continuous, quieter presence texture rather than a repeated roar call.
+Pitch lowered, 35Hz highpass / 1500Hz lowpass, envelope leveled, periodic overlap prepared, spectral phase randomized to remove call articulation; fixed seed12904. RMS0.16, peak<0.42. Runtime volume0.025..0.32 times master, smoothed over~0.2seconds and driven by proximity. Engine remains the dominant source.

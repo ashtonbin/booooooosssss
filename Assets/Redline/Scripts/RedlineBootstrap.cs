@@ -145,7 +145,7 @@ namespace Redline
         public void TogglePause()
         {
             if (!Started) return;
-            if (IsRally && (Rally.State == RallyStage.StageState.Finished || Rally.State == RallyStage.StageState.Caught)) return;
+            if (IsRally && (Rally.State == RallyStage.StageState.Finished || Rally.State == RallyStage.StageState.Caught || Rally.State==RallyStage.StageState.Crashed)) return;
             Paused = !Paused; Car.Paused = Paused;
             Car.Engine.SetPaused(Paused);
             if (!Paused) SaveMix();

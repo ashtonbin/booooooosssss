@@ -26,7 +26,13 @@ Shader "Redline/ChasingEntity"
                 uv=clamp(uv,.002,.998);
                 half4 a=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2((uv.x+_Frame)/3,uv.y));
                 half4 b=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2((uv.x+_NextFrame)/3,uv.y));
-                half4 color=lerp(a,b,_Mix);
+                // Independently fade the layers, keeping both faces visible during transition.
+                float wa=pow(.5+.5*cos(_Mix*3.14159265),.68);
+                float wb=pow(.5-.5*cos(_Mix*3.14159265),.68);
+                float aa=a.a*wa,bb=b.a*wb;
+                half4 color;
+                color.rgb=(a.rgb*aa+b.rgb*bb)/max(.0001,aa+bb);
+                color.a=saturate(aa+bb)*(.67+.18*sin(_Clock*3.7));
                 color.rgb*=.95+.16*sin(_Clock*29+uv.y*51);
                 color.a*=.78+.18*sin(_Clock*21);
                 return color;

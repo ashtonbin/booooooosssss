@@ -41,4 +41,6 @@ Opt-in player verification modes:
 
 The checks cover a complete drive of the route, the restricted-zone countdown, road-hazard effects, pause, entity capture and the automatic tunnel finish. Sustained audio was checked across a 91-second acceleration, shift, hold, lift, and reapplication sequence.
 
-The rally requires acknowledging a very-hard difficulty warning. A road-following entity rapidly crossfades three supplied horror faces, with animated distortion. Its faster pursuit leaves little margin for mistakes.
+The rally requires acknowledging a hard difficulty warning. A road-following entity rapidly crossfades three supplied horror faces, with animated distortion. Its faster pursuit leaves little margin for mistakes.
+
+The top HUD uses plain text. Entity distance grows redder and shakes with proximity; camera shake and continuous low distorted presence audio also increase nearby. Independently fading faces overlap inside emissive red mist. Solid road-obstacle collisions explode the car and end the run.

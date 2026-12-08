@@ -169,10 +169,11 @@ namespace Redline
             {
                 label.alignment=TextAnchor.MiddleCenter;
                 label.normal.textColor=new Color(1,.24f,.18f);
-                Text(new Rect(350,285,900,70),"THIS IS VERY HARD",42);
+                Text(new Rect(350,285,900,70),"this is hard",42);
                 label.normal.textColor=new Color(.9f,.9f,.9f);
-                Text(new Rect(350,370,900,65),"The entity is fast. Keep moving and follow the road.",24);
-                Text(new Rect(350,427,900,40),"Reach the tunnel. One mistake can cost the run.",22);
+                Text(new Rect(350,365,900,38),"you are being chased",24);
+                Text(new Rect(350,407,900,38),"keep moving and follow the road.",24);
+                Text(new Rect(350,449,900,38),"crash and you explode",24);
                 if(PlainButton(new Rect(650,535,300,58),"Continue",true)) ContinueRally();
                 if(PlainButton(new Rect(650,615,300,48),"Back",false)) ShowHome();
                 label.alignment=TextAnchor.MiddleLeft;

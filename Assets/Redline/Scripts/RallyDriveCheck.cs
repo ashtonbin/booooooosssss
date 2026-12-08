@@ -76,6 +76,7 @@ namespace Redline
             }
             if (stage.State==RallyStage.StageState.Finished) { Finish(true,""); return; }
             if (stage.State==RallyStage.StageState.Caught) { Finish(false,"The road-following driver was caught by the fog."); return; }
+            if (stage.State==RallyStage.StageState.Crashed) { Finish(false,"The driver struck a road obstacle."); return; }
             if (stage.State==RallyStage.StageState.Tunnel) return;
             var road=game.Track.GetNearest(car.transform.position);
             if(road.distance>report.maximumRoadOffset)

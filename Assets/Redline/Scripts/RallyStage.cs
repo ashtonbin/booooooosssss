@@ -6,7 +6,7 @@ namespace Redline
     [DefaultExecutionOrder(-80)]
     public sealed class RallyStage : MonoBehaviour
     {
-        public enum StageState { WaitingForThrottle, Racing, Tunnel, Finished, Caught }
+        public enum StageState { WaitingForThrottle, Racing, Tunnel, Finished, Caught, Crashed }
         struct PaceNote { public float Distance; public string Text; }
         readonly List<PaceNote> notes = new List<PaceNote>();
         public StageState State { get; private set; } = StageState.WaitingForThrottle;
@@ -54,6 +54,7 @@ namespace Redline
             FogDistance = -90; CurrentNote = "STRAIGHT";
             RestrictedActive = HazardWarningActive = false;
             RestrictedSecondsRemaining = 10; warningIndex = -1; warningFlash = roadClearUntil = 0;
+            game.Car.Visual.gameObject.SetActive(true);
             game.Car.HoldForThrottle = game.IsRally;
             if (game.Atmosphere) game.Atmosphere.SetFog(FogDistance, game.IsRally);
             UpdateNote();
@@ -63,7 +64,7 @@ namespace Redline
         public void ReturnToMenu() { game.ReturnToMenu(); }
         public void RecoverCar()
         {
-            if (State == StageState.Finished || State == StageState.Caught) { Restart(); return; }
+            if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed) { Restart(); return; }
             var safe = game.Track.GetAtDistance(Mathf.Max(0, ProgressDistance-12));
             game.Car.ResetToStart();
             game.Car.Teleport(safe.point,Mathf.Atan2(safe.tangent.y,safe.tangent.x)*Mathf.Rad2Deg-90);
@@ -84,6 +85,11 @@ namespace Redline
             if (State == StageState.Racing)
             {
                 Elapsed += dt;
+                if(game.Car.LastHazardImpact>0)
+                {
+                    CrashBurst.Create(game.Car.RenderPosition);State=StageState.Crashed;
+                    game.Car.Visual.gameObject.SetActive(false);game.Car.Running=false;game.Car.Engine.SetPaused(true);return;
+                }
                 var surface = game.Track.GetNearest(game.Car.transform.position);
                 if (surface.distance > RestrictionThreshold) RestrictedActive = true;
                 else if (surface.distance <= game.Track.roadHalfWidth + game.Track.sidewalkWidth)
@@ -135,8 +141,8 @@ namespace Redline
 
         void Update()
         {
-            bool ended = State == StageState.Finished || State == StageState.Caught;
-            fade = Mathf.MoveTowards(fade, ended ? 1 : 0, Time.unscaledDeltaTime * 1.8f);
+            bool ended = State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed;
+            fade = Mathf.MoveTowards(fade, ended ? 1 : 0, Time.unscaledDeltaTime * (State==StageState.Crashed?.6f:1.8f));
             warningFlash = Mathf.MoveTowards(warningFlash,0,Time.unscaledDeltaTime*1.6f);
         }
 
@@ -252,11 +258,11 @@ namespace Redline
                 if (GUI.Button(new Rect(580,410,200,50),"Resume",button)) game.TogglePause();
                 if (GUI.Button(new Rect(820,410,200,50),"Main menu",button)) ReturnToMenu();
             }
-            else if (State == StageState.Finished || State == StageState.Caught)
+            else if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed)
             {
                 GUI.color = new Color(.025f,.031f,.038f,fade*.96f);
                 GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel); GUI.color=Color.white;
-                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : "IT CAUGHT YOU",text);
+                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : State==StageState.Crashed?"YOU CRASHED":"IT CAUGHT YOU",text);
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
                 if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
@@ -265,54 +271,21 @@ namespace Redline
             {
                 DrawPaceCard();
                 if (RestrictedActive && State == StageState.Racing) DrawRestrictedZone();
-                if (State == StageState.Racing && FogGap < 110)
-                {
-                    small.normal.textColor = new Color(1,.57f,.39f);
-                    GUI.Label(new Rect(520,193,560,30),"IT'S RIGHT BEHIND YOU - KEEP MOVING",small);
-                    small.normal.textColor = text.normal.textColor;
-                }
             }
             GUI.matrix=oldMatrix; GUI.color=oldColor;
         }
 
         void DrawPaceCard()
         {
-            bool racing = State == StageState.Racing;
-            bool hazard = racing && HazardWarningActive;
-            bool clear = racing && !hazard && Time.unscaledTime < roadClearUntil;
-            Color accent = hazard ? (HazardWarningDistance < 45 ? new Color(1,.31f,.16f) : new Color(1,.72f,.20f)) :
-                clear ? new Color(.46f,.86f,.62f) : new Color(.83f,.87f,.80f);
-            if (hazard) accent = Color.Lerp(accent,Color.white,warningFlash*.35f);
-            Fill(new Rect(350,25,900,136),new Color(.018f,.024f,.031f,.93f));
-            Fill(new Rect(350,25,7,136),accent);
-            Fill(new Rect(376,45,86,86),new Color(accent.r,accent.g,accent.b,.14f));
-            string icon = hazard ? "!" : State == StageState.WaitingForThrottle ? ">" :
-                CurrentNote.Contains("HAIRPIN") ? "U" : CurrentNote.Contains("LEFT") ? "L" : CurrentNote.Contains("RIGHT") ? "R" : ">";
-            Type(new Rect(376,40,86,91),icon,64,accent,true);
-            string heading = hazard ? "OBSTACLES ON ROAD" : clear ? "ROAD CLEAR" :
-                State == StageState.WaitingForThrottle ? "PRESS THE GAS TO START" :
-                State == StageState.Tunnel ? "TUNNEL - YOU'RE SAFE" : CurrentNote;
-            Type(new Rect(488,39,610,45),heading,32,Color.white,true,TextAnchor.MiddleLeft);
-            string instruction = hazard ? HazardWarningText.Replace(" / ","  -  ") :
-                State == StageState.WaitingForThrottle ? "W / Up arrow / Right trigger" :
-                State == StageState.Tunnel ? "Automatic drive into shelter" :
-                clear ? "Look ahead for the next turn" : NextTurnDistance <= 15 ? "TURN NOW" : "Brake before the corner";
-            Type(new Rect(488,88,610,37),instruction,24,accent,false,TextAnchor.MiddleLeft);
-            if (racing)
+            string instruction=State==StageState.WaitingForThrottle ? "press the gas to start" : State==StageState.Tunnel ? "tunnel - you're safe" : HazardWarningActive ? HazardWarningText.ToLower()+" - "+Mathf.CeilToInt(HazardWarningDistance)+" m" : CurrentNote.ToLower()+" - "+Mathf.CeilToInt(NoteDistance)+" m";
+            Type(new Rect(250,30,1100,40),instruction,25,Color.white,false);
+            if(State==StageState.Racing)
             {
-                float distance = hazard ? HazardWarningDistance : NoteDistance;
-                Type(new Rect(1092,42,137,44),distance < 12 ? "NOW" : (Mathf.CeilToInt(distance/10)*10)+" m",29,accent,true);
-                Type(new Rect(1094,89,133,29),hazard && distance<65 ? "SLOW DOWN" : "AHEAD",16,accent,true);
-                float fill = 1-Mathf.Clamp01(distance/Mathf.Clamp(game.Car.SpeedMph*1.3f+110,160,330));
-                Fill(new Rect(488,141,740,3),new Color(1,1,1,.13f));
-                Fill(new Rect(488,141,740*fill,3),accent);
+                float danger=Mathf.InverseLerp(100,8,FogGap);
+                float shake=danger*danger*5;
+                Color color=Color.Lerp(new Color(.9f,.9f,.9f),new Color(1,.05f,.02f),danger);
+                Type(new Rect(1150+Mathf.Sin(Time.unscaledTime*47)*shake,82+Mathf.Sin(Time.unscaledTime*61)*shake,410,30),"entity: "+Mathf.Max(0,Mathf.RoundToInt(FogGap))+" m",19,color,false);
             }
-            string secondary = State == StageState.WaitingForThrottle ? "Reach the tunnel before it catches you" :
-                State == StageState.Tunnel ? "You're in shelter" :
-                (hazard ? "NEXT: "+NextTurnText+"  /  "+(Mathf.CeilToInt(NextTurnDistance/10)*10)+" m     |     " : "")+
-                TimeString(Elapsed)+"     |     "+Mathf.Max(0,(game.Track.Length-ProgressDistance)/1000).ToString("0.0")+" km to tunnel";
-            Fill(new Rect(350,161,900,31),new Color(.018f,.024f,.031f,.82f));
-            Type(new Rect(365,161,870,30),secondary,18,new Color(.84f,.88f,.89f),false);
         }
 
         void DrawRestrictedZone()

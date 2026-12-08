@@ -193,6 +193,10 @@ namespace Redline
                 && game.Rally.FogDistance > fogBefore && report.launchSpeedMph > 5;
             Require(report.startsOnGas, "Gas must start driving, stage time and the pursuing fog together.");
             report.firstPaceNote = game.Rally.CurrentNote;
+            var presenceSource=game.GetComponent<AudioSource>();
+            Require(presenceSource && presenceSource.clip && presenceSource.loop && presenceSource.isPlaying,
+                "The entity presence must be a continuous playing loop.");
+            Require(presenceSource.volume<=.321f,"The presence sound must remain below its restrained volume cap.");
             Require(!string.IsNullOrWhiteSpace(report.firstPaceNote), "The co-driver text must announce the next road instruction.");
             yield return new WaitForEndOfFrame();
             Capture("night-launch.png");
@@ -292,6 +296,11 @@ namespace Redline
             yield return new WaitForFixedUpdate();
             report.rockAffectsCar = game.Car.LastHazardImpact > 0;
             Require(report.rockAffectsCar, "Contacting a rock or fence must affect the moving car.");
+            yield return new WaitForFixedUpdate();
+            Require(game.Rally.State==RallyStage.StageState.Crashed,"A solid obstacle collision must explode the car.");
+            game.View.transform.position=game.Car.RenderPosition+new Vector3(0,0,-10);
+            yield return new WaitForSecondsRealtime(.12f);
+            yield return new WaitForEndOfFrame(); Capture("crash-explosion.png"); yield return null;
 
             // Advance only in valid short route increments. This exercises production
             // progress/pace-note logic without adding test-only gameplay shortcuts.
