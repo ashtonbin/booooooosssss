@@ -16,13 +16,30 @@ namespace Redline
         public bool ArtworkLoaded { get; private set; }
         public Vector2 WorldPosition { get; private set; }
         public int CurrentFrame { get; private set; }
+        [SerializeField, Tooltip("Use the saved original three-face monster instead of the A-5 GIF.")]
+        bool useOriginalArtwork;
+        bool animatedGif;
+        float[] frameEnds;
+        float animationDuration;
         public void Initialize(RedlineBootstrap owner)
         {
             game=owner;
-            Texture2D atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
+            Texture2D atlas=useOriginalArtwork ? null : Resources.Load<Texture2D>("A5EntityAtlas");
+            var timing=Resources.Load<TextAsset>("A5EntityTiming");
+            animatedGif=atlas&&timing&&!useOriginalArtwork;
+            if(animatedGif)
+            {
+                var lines=timing.text.Trim().Split('\n'); frameEnds=new float[lines.Length];
+                for(int i=0;i<lines.Length;i++)
+                {
+                    animationDuration+=float.Parse(lines[i],System.Globalization.CultureInfo.InvariantCulture);
+                    frameEnds[i]=animationDuration;
+                }
+            }
+            else atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
             ArtworkLoaded=atlas;
             if(!atlas) { Debug.LogError("Chasing entity atlas is missing."); return; }
-            material=new Material(Resources.Load<Shader>("ChasingEntity")); material.mainTexture=atlas;
+            material=new Material(Resources.Load<Shader>(animatedGif?"A5Entity":"ChasingEntity")); material.mainTexture=atlas;
             face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
             face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
             var renderer=face.GetComponent<MeshRenderer>(); renderer.sharedMaterial=material; renderer.sortingOrder=25;
@@ -45,12 +62,23 @@ namespace Redline
             float distance=game.Rally.FogDistance;
             var road=game.Track.GetAtDistance(Mathf.Max(0,distance));
             WorldPosition=road.point+road.tangent*Mathf.Min(0,distance);
+            if(animatedGif)
+            {
+                float playhead=Mathf.Repeat(Time.time,animationDuration);
+                CurrentFrame=System.Array.BinarySearch(frameEnds,playhead);
+                if(CurrentFrame<0)CurrentFrame=~CurrentFrame;
+                CurrentFrame=Mathf.Min(CurrentFrame,frameEnds.Length-1);
+                material.SetFloat("_Frame",CurrentFrame);
+            }
+            else
+            {
             float t=Time.time*2.2f;
             CurrentFrame=Mathf.FloorToInt(t)%3;
             float phase=t-Mathf.Floor(t);
             material.SetFloat("_Frame",CurrentFrame); material.SetFloat("_NextFrame",(CurrentFrame+1)%3);
             material.SetFloat("_Mix",phase);
             material.SetFloat("_Clock",Time.time);
+            }
             face.transform.position=new Vector3(WorldPosition.x,WorldPosition.y,-.30f);
             // Faces stay readable from the overhead camera while their position follows every road bend.
             float size=17+Mathf.Sin(Time.time*11)*1.1f;
