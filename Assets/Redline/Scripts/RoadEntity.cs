@@ -17,15 +17,20 @@ namespace Redline
         [SerializeField, Tooltip("Use the saved original three-face monster instead of the A-5 GIF.")]
         bool useOriginalArtwork;
         bool animatedGif;
+        bool joeyArtwork;
+        float joeyAspect=1;
         float[] frameEnds;
         float animationDuration;
         Vector4[] frameBounds;
         public void Initialize(RedlineBootstrap owner)
         {
             game=owner;
-            Texture2D atlas=useOriginalArtwork ? null : Resources.Load<Texture2D>("A5EntityAtlas");
+            Texture2D atlas=useOriginalArtwork ? null : Resources.Load<Texture2D>("Joey");
+            joeyArtwork=atlas;
+            if(joeyArtwork)joeyAspect=(float)atlas.width/atlas.height;
+            else if(!useOriginalArtwork)atlas=Resources.Load<Texture2D>("A5EntityAtlas");
             var timing=Resources.Load<TextAsset>("A5EntityTiming");
-            animatedGif=atlas&&timing&&!useOriginalArtwork;
+            animatedGif=atlas&&timing&&!useOriginalArtwork&&!joeyArtwork;
             if(animatedGif)
             {
                 var lines=timing.text.Trim().Split('\n'); frameEnds=new float[lines.Length];
@@ -42,10 +47,11 @@ namespace Redline
                         float.Parse(values[3],System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
-            else atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
+            else if(!joeyArtwork)atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
             ArtworkLoaded=atlas;
             if(!atlas) { Debug.LogError("Chasing entity atlas is missing."); return; }
-            material=new Material(Resources.Load<Shader>(animatedGif?"A5Entity":"ChasingEntity")); material.mainTexture=atlas;
+            material=new Material(Resources.Load<Shader>(animatedGif||joeyArtwork?"A5Entity":"ChasingEntity")); material.mainTexture=atlas;
+            if(joeyArtwork)material.SetFloat("_Columns",1);
             face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
             face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
             var renderer=face.GetComponent<MeshRenderer>(); renderer.sharedMaterial=material; renderer.sortingOrder=25;
@@ -73,7 +79,7 @@ namespace Redline
                 material.SetFloat("_Frame",CurrentFrame);
                 material.SetVector("_ContentRect",frameBounds[CurrentFrame]);
             }
-            else
+            else if(!joeyArtwork)
             {
             float t=Time.time*2.2f;
             CurrentFrame=Mathf.FloorToInt(t)%3;
@@ -85,7 +91,7 @@ namespace Redline
             face.transform.position=new Vector3(WorldPosition.x,WorldPosition.y,-.30f);
             // Faces stay readable from the overhead camera while their position follows every road bend.
             float size=17+Mathf.Sin(Time.time*11)*1.1f;
-            Vector4 bounds=animatedGif?frameBounds[CurrentFrame]:new Vector4(0,0,1,1);
+            Vector4 bounds=animatedGif?frameBounds[CurrentFrame]:new Vector4(0,0,joeyArtwork?joeyAspect:1,1);
             float longest=Mathf.Max(bounds.z,bounds.w);
             face.transform.localScale=new Vector3(size*bounds.z/longest*(1+.06f*Mathf.Sin(Time.time*17)),size*bounds.w/longest,1);
             face.transform.rotation=Quaternion.Euler(0,0,Mathf.Sin(Time.time*9)*7);
