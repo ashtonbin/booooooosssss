@@ -60,7 +60,7 @@ namespace Redline
             mist.transform.localScale=Vector3.one*(size*2.7f);mistMaterial.SetFloat("_Clock",Time.time);
             if(!game.Paused&&game.Rally.State==RallyStage.StageState.Racing&&!game.Overview)
             {
-                float amount=Proximity*Proximity*.65f;
+                float amount=Proximity*Proximity*.18f;
                 game.View.transform.position+=new Vector3(Mathf.Sin(Time.time*47)+.4f*Mathf.Sin(Time.time*79),Mathf.Sin(Time.time*53),0)*amount;
             }
         }

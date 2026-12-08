@@ -112,7 +112,7 @@ namespace Redline
                     routeDistance = distance;
                     ProgressDistance = Mathf.Max(ProgressDistance, distance);
                 }
-                float fogSpeed = 3f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
+                float fogSpeed = 2f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
                 FogDistance += fogSpeed * dt;
                 game.Atmosphere.SetFog(FogDistance, true);
                 UpdateNote();
@@ -287,7 +287,7 @@ namespace Redline
             if(State==StageState.Racing)
             {
                 float danger=Mathf.InverseLerp(100,8,FogGap);
-                float shake=danger*danger*5;
+                float shake=danger*danger*1.5f;
                 Color color=Color.Lerp(new Color(.9f,.9f,.9f),new Color(1,.05f,.02f),danger);
                 Type(new Rect(1150+Mathf.Sin(Time.unscaledTime*47)*shake,82+Mathf.Sin(Time.unscaledTime*61)*shake,410,30),"entity: "+Mathf.Max(0,Mathf.RoundToInt(FogGap))+" m",19,color,false);
             }
