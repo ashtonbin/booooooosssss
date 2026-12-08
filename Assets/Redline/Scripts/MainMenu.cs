@@ -168,7 +168,7 @@ namespace Redline
             if(ShowingDifficulty)
             {
                 label.alignment=TextAnchor.MiddleCenter;
-                label.normal.textColor=new Color(1,.24f,.18f);
+                label.normal.textColor=Color.white;
                 Text(new Rect(350,285,900,70),"this is hard",42);
                 label.normal.textColor=new Color(.9f,.9f,.9f);
                 Text(new Rect(350,365,900,38),"you are being chased",24);
