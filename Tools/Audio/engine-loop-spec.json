@@ -1,0 +1,96 @@
+{
+  "source": {
+    "url": "https://www.youtube.com/watch?v=nvCuu43W9no&t=56s",
+    "title": "Dodge Demon 170 ENGINE RAW AUDIO",
+    "channel": "Philip Blank",
+    "referenceStartSeconds": 56,
+    "rpmCalibration": "Signal-based estimates, without tachometer readings."
+  },
+  "loops": [
+    {
+      "name": "idle",
+      "start": 55.0,
+      "end": 56.1,
+      "rpm": 900,
+      "rpmStart": 945,
+      "rpmEnd": 915,
+      "needsDechirp": false,
+      "blowerNote": "No distinct loaded blower family at idle; preserve the full low V8 recording.",
+      "blowerBands": []
+    },
+    {
+      "name": "low_steady",
+      "start": 16.5,
+      "end": 17.8,
+      "rpm": 1470,
+      "needsDechirp": false,
+      "blowerNote": "Narrow measured tonal family at 781 Hz and its second harmonic; do not remove the low exhaust harmonics.",
+      "blowerBands": [
+        {"targetPeakHz": [775, 787], "halfWidthHz": 9, "transitionHz": 9},
+        {"targetPeakHz": [1550, 1575], "halfWidthHz": 16, "transitionHz": 14}
+      ]
+    },
+    {
+      "name": "low",
+      "start": 56.9,
+      "end": 57.1,
+      "rpm": 1800,
+      "rpmStart": 1450,
+      "rpmEnd": 1950,
+      "needsDechirp": true,
+      "blowerNote": "The short low-RPM source has no isolated blower tone that can be removed without changing V8 midrange; leave its stem silent.",
+      "blowerBands": []
+    },
+    {
+      "name": "mid",
+      "start": 57.9,
+      "end": 58.25,
+      "rpm": 3300,
+      "rpmStart": 3300,
+      "rpmEnd": 3230,
+      "needsDechirp": true,
+      "blowerNote": "Measured 13th-order tonal family with second and third harmonics, clear of the V8's low firing band.",
+      "blowerBands": [
+        {"targetPeakHz": [708, 722], "halfWidthHz": 10, "transitionHz": 10},
+        {"targetPeakHz": [1420, 1445], "halfWidthHz": 18, "transitionHz": 16},
+        {"targetPeakHz": [2130, 2165], "halfWidthHz": 25, "transitionHz": 20}
+      ]
+    },
+    {
+      "name": "upper_mid_loaded",
+      "start": 86.05,
+      "end": 86.4,
+      "rpm": 4700,
+      "minimumLoopSeconds": 0.24,
+      "rpmStart": 4652,
+      "rpmEnd": 4745,
+      "needsDechirp": true,
+      "lowCutHz": 120,
+      "calibrationNote": "Hilbert phase fit of the isolated blower family at source86.05–86.4 measured1007.88–1028.17Hz; estimated crank order13 gives4652–4745RPM. Values are signal estimates, not tach readings.",
+      "blowerNote": "Loaded bridge between3300and6000RPM. Stabilized measured blower fundamental around1018Hz, plus second/third/fourth families; wind below110Hz is filtered without removing the loaded firing band.",
+      "blowerBands": [
+        {"targetPeakHz": [1008, 1030], "halfWidthHz": 25, "transitionHz": 20},
+        {"targetPeakHz": [2020, 2055], "halfWidthHz": 42, "transitionHz": 30},
+        {"targetPeakHz": [3035, 3085], "halfWidthHz": 58, "transitionHz": 40},
+        {"targetPeakHz": [4050, 4110], "halfWidthHz": 72, "transitionHz": 50}
+      ]
+    },
+    {
+      "name": "high",
+      "start": 82.7,
+      "end": 83.08,
+      "rpm": 6000,
+      "rpmStart": 6000,
+      "rpmEnd": 5960,
+      "needsDechirp": false,
+      "lowCutHz": 110,
+      "blowerNote": "Strong loaded blower at about 1312 Hz (13.1 crank order), with harmonics at 2624/3939/5251 Hz. Smooth shoulders retain nearby exhaust texture.",
+      "blowerBands": [
+        {"targetPeakHz": [1300, 1325], "halfWidthHz": 28, "transitionHz": 24},
+        {"targetPeakHz": [2600, 2645], "halfWidthHz": 48, "transitionHz": 38},
+        {"targetPeakHz": [3910, 3965], "halfWidthHz": 65, "transitionHz": 50},
+        {"targetPeakHz": [5220, 5280], "halfWidthHz": 80, "transitionHz": 60}
+      ]
+    }
+  ]
+}

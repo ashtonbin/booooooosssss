@@ -42,22 +42,25 @@ Shader "Redline/Unlit"
             {
                 float2 forward = _RallyHeadlightPose.zw;
                 float2 right = float2(forward.y, -forward.x);
-                float2 delta = worldPoint - (_RallyHeadlightPose.xy + forward * 2.35 + right * side);
+                float2 delta = worldPoint - (_RallyHeadlightPose.xy + forward * 2.13 + right * side);
                 float along = dot(delta, forward);
                 float across = abs(dot(delta, right));
-                float width = .65 + max(along, 0) * .185;
-                float cone = 1 - smoothstep(width * .52, width, across);
-                float distanceFade = 1 - smoothstep(17, 62, along);
-                return cone * distanceFade * smoothstep(-.5, 1.1, along);
+                // Soft overlapping pools avoid visible triangular edges on asphalt.
+                float ahead = max(along, 0);
+                float width = 1.05 + sqrt(ahead) * .92;
+                float spread = exp(-.5 * (across / width) * (across / width));
+                float attenuation = 1 / (1 + .0018 * ahead * ahead);
+                float distanceFade = 1 - smoothstep(38, 62, along);
+                return spread * attenuation * distanceFade * smoothstep(.25, 1.25, along);
             }
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 if (_RallyNight > .5)
                 {
-                    float light = saturate((Headlight(input.world, -.78) + Headlight(input.world, .78)) * .72);
+                    float light = saturate((Headlight(input.world, -.72) + Headlight(input.world, .72)) * .52);
                     half3 ambient = half3(.23, .28, .37);
-                    half3 lighting = max(ambient, _NightEmission.xxx) + half3(.84, .81, .62) * light;
+                    half3 lighting = max(ambient, _NightEmission.xxx) + half3(.72, .69, .54) * light;
                     color.rgb *= lighting;
                     float distanceToFog = distance(input.world, _RallyFog.xy);
                     float cloud = 1 - smoothstep(32, 150, distanceToFog);

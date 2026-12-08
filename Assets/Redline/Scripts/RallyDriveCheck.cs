@@ -17,6 +17,8 @@ namespace Redline
             public int fixedSteps;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
             public int loadedSamples, telemetrySamples;
+            public float worstOffsetAtDistance, finalWorldX, finalWorldY, finalRoadDistance;
+            public float finalSpeed, finalFogGap, finalRouteDistance;
         }
         string directory;
         RedlineBootstrap game;
@@ -75,7 +77,11 @@ namespace Redline
             if (stage.State==RallyStage.StageState.Caught) { Finish(false,"The road-following driver was caught by the fog."); return; }
             if (stage.State==RallyStage.StageState.Tunnel) return;
             var road=game.Track.GetNearest(car.transform.position);
-            report.maximumRoadOffset=Mathf.Max(report.maximumRoadOffset,road.distance);
+            if(road.distance>report.maximumRoadOffset)
+            {
+                report.maximumRoadOffset=road.distance;
+                report.worstOffsetAtDistance=road.progress*game.Track.Length;
+            }
             if (road.distance>game.Track.roadHalfWidth) report.secondsOffRoad+=Time.fixedDeltaTime;
             float along=road.progress*game.Track.Length;
             float speed=car.Velocity.magnitude;
@@ -88,8 +94,17 @@ namespace Redline
                 float cornerSpeed=Mathf.Sqrt(4.0f/Mathf.Max(curvature,.001f));
                 targetSpeed=Mathf.Min(targetSpeed,Mathf.Sqrt(cornerSpeed*cornerSpeed+2*6*Mathf.Max(0,look-8)));
             }
+            if(stage.Hazards)
+                foreach(float hazardDistance in stage.Hazards.HazardDistances)
+                {
+                    float ahead=hazardDistance-along;
+                    if(ahead>=-15 && ahead<145)
+                        targetSpeed=Mathf.Min(targetSpeed,Mathf.Sqrt(14*14+2*5*Mathf.Max(0,ahead-50)));
+                }
             float aim=Mathf.Clamp(speed*.55f+6,9,29);
-            Vector2 target=game.Track.GetAtDistance(along+aim).point;
+            var targetRoad=game.Track.GetAtDistance(along+aim);
+            float lateral=stage.Hazards?stage.Hazards.SafeLateralOffsetAt(along+aim):0;
+            Vector2 target=targetRoad.point+new Vector2(targetRoad.tangent.y,-targetRoad.tangent.x)*lateral;
             Vector2 delta=target-(Vector2)car.transform.position;
             float curve=2*Vector2.Dot(delta,car.transform.right)/Mathf.Max(delta.sqrMagnitude,1);
             float lockDegrees=Mathf.Lerp(31,5.8f,Mathf.Clamp01(speed/62));
@@ -101,13 +116,21 @@ namespace Redline
 
         void Update()
         {
-            if (!finished && Time.realtimeSinceStartup-began>150) Finish(false,"Full route driving exceeded the deadline.");
+            if (!finished && Time.realtimeSinceStartup-began>190) Finish(false,"Full route driving exceeded the deadline.");
         }
         void Finish(bool passed,string error)
         {
             if (finished) return; finished=true; Time.timeScale=1;
             if (passed && (report.drivenTime<90 || report.loadedSamples<100))
             { passed=false; error="The drive did not contain enough sustained loaded engine samples."; }
+            if(game && game.Car && game.Track)
+            {
+                Vector2 position=game.Car.transform.position;
+                var nearest=game.Track.GetNearest(position);
+                report.finalWorldX=position.x; report.finalWorldY=position.y;
+                report.finalRoadDistance=nearest.distance; report.finalSpeed=game.Car.Velocity.magnitude;
+                report.finalFogGap=game.Rally.FogGap; report.finalRouteDistance=nearest.progress*game.Track.Length;
+            }
             if (telemetry!=null) { telemetry.Flush(); telemetry.Dispose(); telemetry=null; }
             report.passed=passed; report.error=error;
             File.WriteAllText(Path.Combine(directory,"report.json"),JsonUtility.ToJson(report,true));

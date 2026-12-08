@@ -1,0 +1,12 @@
+Hellcat dashboard emblem
+Vector source: https://iconape.com/srt-dodge-demon-and-hellcat-logo-logo-icon-svg-png.html
+Downloaded SVG: https://iconape.com/download/161926/svg/
+
+The supplied Hellcat shape is represented by the right-hand path of the source vector.
+Only that path is retained, filled white, and rasterized with geometric precision on transparent alpha at1024pixels.
+The runtime HUD tints it red and fades it above60MPH, capped at13percent opacity.
+Source mark remains the trademark of its respective owner.
+Final asset: Assets/Redline/Resources/HellcatEmblem.png
+Native vector: Tools/Art/HellcatEmblem.svg
+Reproduction helper: Tools/Art/prepare_hellcat_emblem.py
+The rough imagegen drafts were not used in the game.

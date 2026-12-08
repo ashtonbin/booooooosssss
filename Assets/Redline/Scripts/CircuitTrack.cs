@@ -77,25 +77,36 @@ namespace Redline
             if (built) return;
             built = true;
             IsRally = true;
-            roadHalfWidth = 6f;
+            roadHalfWidth = 7f;
             sidewalkWidth = 1f;
-            // A single rising route: broad bends, two tight return hairpins, and
-            // separate parallel legs. The last straight leads directly into shelter.
+            // Alternating technical sections, short straights, S bends and four
+            // return hairpins. Separate road legs never cross or overlap.
             Vector2[] knots = {
-                new Vector2(-120,-150), new Vector2(100,-150), new Vector2(300,-150),
-                new Vector2(390,-125), new Vector2(425,-75), new Vector2(410,-25),
-                new Vector2(350,0), new Vector2(230,0), new Vector2(185,45),
-                new Vector2(185,115), new Vector2(240,155), new Vector2(400,155),
-                new Vector2(580,155), new Vector2(610,165), new Vector2(625,185),
-                new Vector2(610,205), new Vector2(580,215), new Vector2(400,215),
-                new Vector2(270,240), new Vector2(250,290), new Vector2(290,335),
-                new Vector2(470,350), new Vector2(670,350), new Vector2(730,400),
-                new Vector2(730,470), new Vector2(670,510), new Vector2(510,510),
-                new Vector2(470,540), new Vector2(470,580), new Vector2(510,610),
-                new Vector2(700,610), new Vector2(880,610), new Vector2(910,622),
-                new Vector2(922,640), new Vector2(910,658), new Vector2(880,670),
-                new Vector2(710,670), new Vector2(650,715), new Vector2(650,780),
-                new Vector2(710,820), new Vector2(950,820), new Vector2(1100,820)
+                new Vector2(-120,-150), new Vector2(-60,-150), new Vector2(-20,-120), new Vector2(20,-120),
+                new Vector2(60,-155), new Vector2(105,-155), new Vector2(125,-115), new Vector2(125,-75),
+                new Vector2(170,-55), new Vector2(210,-90), new Vector2(250,-90), new Vector2(280,-50),
+                new Vector2(320,-50), new Vector2(350,-90), new Vector2(395,-90), new Vector2(430,-40),
+                new Vector2(430,10), new Vector2(475,30), new Vector2(515,10), new Vector2(550,-20),
+                new Vector2(590,-20), new Vector2(630,20), new Vector2(680,20), new Vector2(710,30),
+                new Vector2(725,55), new Vector2(710,80), new Vector2(680,90), new Vector2(610,90),
+                new Vector2(570,125), new Vector2(570,185), new Vector2(610,220), new Vector2(680,220),
+                new Vector2(720,190), new Vector2(770,190), new Vector2(810,235), new Vector2(850,235),
+                new Vector2(885,195), new Vector2(930,195), new Vector2(960,210), new Vector2(975,245),
+                new Vector2(960,280), new Vector2(930,295), new Vector2(870,330), new Vector2(820,330),
+                new Vector2(780,290), new Vector2(740,290), new Vector2(710,335), new Vector2(660,335),
+                new Vector2(620,290), new Vector2(570,290), new Vector2(535,340), new Vector2(535,400),
+                new Vector2(490,430), new Vector2(450,430), new Vector2(420,390), new Vector2(370,390),
+                new Vector2(335,435), new Vector2(285,435), new Vector2(250,395), new Vector2(210,395),
+                new Vector2(170,445), new Vector2(120,445), new Vector2(80,405), new Vector2(25,405),
+                new Vector2(-10,420), new Vector2(-25,445), new Vector2(-10,470), new Vector2(25,485),
+                new Vector2(85,485), new Vector2(120,520), new Vector2(165,520), new Vector2(205,480),
+                new Vector2(250,480), new Vector2(285,530), new Vector2(330,530), new Vector2(365,490),
+                new Vector2(410,490), new Vector2(445,540), new Vector2(490,540), new Vector2(525,500),
+                new Vector2(570,500), new Vector2(610,545), new Vector2(650,545), new Vector2(690,510),
+                new Vector2(735,510), new Vector2(775,555), new Vector2(820,555), new Vector2(860,520),
+                new Vector2(905,520), new Vector2(935,530), new Vector2(950,555), new Vector2(935,580),
+                new Vector2(905,590), new Vector2(845,590), new Vector2(800,630), new Vector2(750,630),
+                new Vector2(670,630)
             };
             const int steps = 72;
             Points = new Vector2[(knots.Length - 1) * steps + 1];

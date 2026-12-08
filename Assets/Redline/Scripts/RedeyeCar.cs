@@ -275,7 +275,7 @@ namespace Redline
             bool marking = !IsGrass && Slip > .22f && speed > 3;
             leftTrail.emitting = rightTrail.emitting = marking;
             // Keep recoverable when driven far out of the circuit.
-            if (surface.distance > 230) ResetToStart();
+            if (!Track.IsRally && surface.distance > 230) ResetToStart();
             currentPosition = transform.position;
             currentRotation = transform.rotation;
         }

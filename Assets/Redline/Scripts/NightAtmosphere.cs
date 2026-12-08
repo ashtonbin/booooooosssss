@@ -6,7 +6,11 @@ namespace Redline
     [DefaultExecutionOrder(100)]
     public sealed class NightAtmosphere : MonoBehaviour
     {
+        const float BeamForwardOffset = 2.13f;
+        const float LampLateralOffset = .72f;
         public float HeadlightReach => 62f;
+        public Vector2 LeftLensLocalPosition => new Vector2(-.71f, 2.13f);
+        public Vector2 RightLensLocalPosition => new Vector2(.71f, 2.13f);
         public bool IsEnabled { get; private set; }
         public Vector2 FogWorldPosition { get; private set; }
         public Vector2 HeadlightOrigin { get; private set; }
@@ -43,16 +47,26 @@ namespace Redline
 
         void MakeLamps()
         {
-            const int size = 64;
+            const int size = 128;
             glowTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
-                name = "Soft headlamp lens", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+                name = "Curved Charger headlamp strip", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
             var pixels = new Color[size * size];
+            // The texture's housings curve from the inner nose outward and back.
+            // Draw that narrow trace, rather than floating an oval above the bumper.
+            Vector2 a = new Vector2(.17f, .15f), b = new Vector2(-.12f, .055f), c = new Vector2(-.16f, -.145f);
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                Vector2 p = new Vector2((x + .5f) / size * 2 - 1, (y + .5f) / size * 2 - 1);
-                float alpha = Mathf.Pow(Mathf.Clamp01(1 - p.sqrMagnitude), 2);
+                Vector2 p = new Vector2(((x + .5f) / size - .5f) * .40f, ((y + .5f) / size - .5f) * .42f);
+                float distance = float.MaxValue;
+                for (int s = 0; s <= 40; s++)
+                {
+                    float t = s / 40f, u = 1-t;
+                    Vector2 curve = u*u*a + 2*u*t*b + t*t*c;
+                    distance = Mathf.Min(distance, (p-curve).magnitude);
+                }
+                float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0065f,.016f,distance));
                 pixels[y * size + x] = new Color(1, 1, 1, alpha);
             }
             glowTexture.SetPixels(pixels); glowTexture.Apply();
@@ -61,21 +75,21 @@ namespace Redline
             lamps.transform.SetParent(game.Car.Visual.transform, false);
             for (int side = -1; side <= 1; side += 2)
             {
-                AddLamp("Headlamp lens", side * .78f, new Vector2(.64f, .20f), new Color(1, .95f, .70f, .90f));
-                AddLamp("Small headlamp halo", side * .78f, new Vector2(1.1f, .48f), new Color(1, .94f, .64f, .15f));
+                AddLamp(side);
             }
         }
 
-        void AddLamp(string title, float x, Vector2 scale, Color color)
+        void AddLamp(int side)
         {
-            var lamp = new GameObject(title);
+            var lamp = new GameObject(side < 0 ? "Left fitted headlamp" : "Right fitted headlamp");
             lamp.transform.SetParent(lamps.transform, false);
-            lamp.transform.localPosition = new Vector3(x, 2.28f, -.125f);
-            lamp.transform.localScale = new Vector3(scale.x, scale.y, 1);
+            lamp.transform.localPosition = new Vector3(side * .71f, 2.13f, -.125f);
+            lamp.transform.localScale = new Vector3(.40f, .42f, 1);
             var renderer = lamp.AddComponent<SpriteRenderer>();
             renderer.sprite = glowSprite;
             renderer.sharedMaterial = lampMaterial;
-            renderer.color = color;
+            renderer.flipX = side > 0;
+            renderer.color = new Color(1, .97f, .81f, .78f);
             renderer.sortingOrder = 12;
         }
 
@@ -115,12 +129,12 @@ namespace Redline
             if (!IsEnabled || !game || !game.Car) return;
             Vector2 position = game.Car.RenderPosition;
             HeadlightForward = game.Car.RenderRotation * Vector3.up;
-            HeadlightOrigin = position + HeadlightForward * 2.35f;
+            HeadlightOrigin = position + HeadlightForward * BeamForwardOffset;
             Shader.SetGlobalVector(HeadlightId, new Vector4(position.x, position.y, HeadlightForward.x, HeadlightForward.y));
             UpdateFog();
         }
 
-        /// <summary>Matches the shader's smooth twin beams for deterministic QA.</summary>
+        /// <summary>Matches the shader's overlapping Gaussian low beams for deterministic QA.</summary>
         public static float EvaluateHeadlight(Vector2 point, Vector2 carPosition, Vector2 forward)
         {
             forward.Normalize();
@@ -128,15 +142,17 @@ namespace Redline
             float light = 0;
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector2 delta = point - (carPosition + forward * 2.35f + right * (.78f * side));
+                Vector2 delta = point - (carPosition + forward * BeamForwardOffset + right * (LampLateralOffset * side));
                 float along = Vector2.Dot(delta, forward), across = Mathf.Abs(Vector2.Dot(delta, right));
-                float width = .65f + Mathf.Max(along, 0) * .185f;
-                float cone = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(width * .52f, width, across));
-                float far = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(17, 62, along));
-                float near = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.5f, 1.1f, along));
-                light += cone * far * near;
+                float ahead = Mathf.Max(along,0);
+                float width = 1.05f + Mathf.Sqrt(ahead) * .92f;
+                float spread = Mathf.Exp(-.5f * (across/width) * (across/width));
+                float attenuation = 1/(1+.0018f*ahead*ahead);
+                float far = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(38,62,along));
+                float near = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1.25f,along));
+                light += spread * attenuation * far * near;
             }
-            return Mathf.Clamp01(light * .72f);
+            return Mathf.Clamp01(light * .52f);
         }
 
         void OnDestroy()

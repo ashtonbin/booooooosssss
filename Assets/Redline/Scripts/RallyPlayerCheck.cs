@@ -20,6 +20,12 @@ namespace Redline
             public bool waitsForGas, startsOnGas, pauseFreezesChase, mudAffectsCar, rockAffectsCar;
             public bool originalCircuitAvailable, tunnelTakesControl, tunnelCompletes;
             public bool fogCatchesStoppedCar, hairpinInstructionSeen, hazardInstructionSeen;
+            public bool largerRoad, largerHazards, obstacleWarningVisible;
+            public bool restrictedCountdownStarts, restrictedCountdownPauses, restrictedReturnResets, restrictedExpiryRecovers;
+            public int turnGroups;
+            public float roadWidth, longestStraightMeters, minimumRockWidth, minimumMudWidth, minimumFenceWidth;
+            public float restrictedAtStart, restrictedAfterPause, restrictedAfterRecovery;
+            public string obstacleWarning;
             public float stationaryElapsed, stationaryFogDelta, launchElapsed, launchSpeedMph;
             public float mudGripMultiplier, mudDrag, rockImpact, maximumTurnWithin60MetersDegrees;
             public string firstPaceNote, finishState;
@@ -62,9 +68,9 @@ namespace Redline
 
         void Update()
         {
-            if (!finished && report != null && Time.realtimeSinceStartup - began > 45)
+            if (!finished && report != null && Time.realtimeSinceStartup - began > 70)
             {
-                report.errors.Add("Rally verification exceeded its 45-second deadline.");
+                report.errors.Add("Rally verification exceeded its 70-second deadline.");
                 Finish();
             }
         }
@@ -113,6 +119,9 @@ namespace Redline
             report.endpointSeparation = Vector2.Distance(game.Track.GetAtDistance(0).point,
                 game.Track.GetAtDistance(game.Track.Length).point);
             report.headlightReach = game.Atmosphere.HeadlightReach;
+            report.roadWidth = game.Track.roadHalfWidth*2;
+            report.largerRoad = Mathf.Abs(game.Track.roadHalfWidth-7)<.01f;
+            Require(report.largerRoad,"The rally road must be slightly wider at14metres.");
             Require(report.trackLength > 2500 && report.endpointSeparation > 100,
                 "The new rally must be a longer open road, separate from the closed circuit.");
             Require(report.headlightReach >= 40, "Warm headlights must illuminate the road ahead.");
@@ -123,6 +132,25 @@ namespace Redline
                 report.maximumTurnWithin60MetersDegrees = Mathf.Max(report.maximumTurnWithin60MetersDegrees, angle);
             }
             Require(report.maximumTurnWithin60MetersDegrees > 90, "The rally must include a tight change of direction.");
+            float straightLength=0, lastTurn=-100;
+            int turnSign=0;
+            for(float distance=10;distance<game.Track.Length-80;distance+=10)
+            {
+                float angle=Vector2.SignedAngle(game.Track.GetAtDistance(distance-10).tangent,
+                    game.Track.GetAtDistance(distance).tangent);
+                if(Mathf.Abs(angle)>2.5f)
+                {
+                    int direction=angle>0?1:-1;
+                    if(distance-lastTurn>30 || direction!=turnSign) report.turnGroups++;
+                    turnSign=direction; lastTurn=distance;
+                    report.longestStraightMeters=Mathf.Max(report.longestStraightMeters,straightLength);
+                    straightLength=0;
+                }
+                else straightLength+=10;
+            }
+            report.longestStraightMeters=Mathf.Max(report.longestStraightMeters,straightLength);
+            Require(report.turnGroups>=16,"The revised rally needs frequent turns and complications.");
+            Require(report.longestStraightMeters<=160,"The rally must not retain the long straight sections.");
             var hazards = game.Rally.Hazards;
             Require(hazards, "The rally must create road hazards and the tunnel.");
             report.hazards = hazards.HazardCount;
@@ -131,6 +159,16 @@ namespace Redline
             report.fences = hazards.FenceCount;
             Require(report.hazards >= 6 && report.mudPatches > 0 && report.rocks > 0 && report.fences > 0,
                 "The road must contain sparse mud, rock and fence hazards.");
+            report.minimumRockWidth=report.minimumMudWidth=report.minimumFenceWidth=float.MaxValue;
+            for(int i=0;i<hazards.HazardCount;i++)
+            {
+                float width=hazards.HazardSizes[i].x;
+                if(hazards.HazardKinds[i]==0) report.minimumRockWidth=Mathf.Min(report.minimumRockWidth,width);
+                else if(hazards.HazardKinds[i]==1) report.minimumMudWidth=Mathf.Min(report.minimumMudWidth,width);
+                else report.minimumFenceWidth=Mathf.Min(report.minimumFenceWidth,width);
+            }
+            report.largerHazards=report.minimumRockWidth>=3.5f && report.minimumMudWidth>=7 && report.minimumFenceWidth>=6;
+            Require(report.hazards>=18 && report.largerHazards,"Road hazards must be larger and require meaningful line choices.");
 
             float fogBefore = game.Rally.FogDistance;
             yield return new WaitForSecondsRealtime(.65f);
@@ -165,6 +203,65 @@ namespace Redline
             Require(report.pauseFreezesChase, "Pause must freeze stage time and the fog chase.");
             game.TogglePause();
 
+            // Leaving the road triggers a visible, pausable10second return window.
+            game.Car.ResetToStart();
+            game.Car.TestInput=Vector3.zero;
+            var restrictedRoad=game.Track.GetAtDistance(20);
+            Vector2 restrictedRight=new Vector2(restrictedRoad.tangent.y,-restrictedRoad.tangent.x);
+            Vector2 offRoad=restrictedRoad.point+restrictedRight*45;
+            if(game.Track.GetNearest(offRoad).distance<game.Track.roadHalfWidth+15)
+                offRoad=restrictedRoad.point-restrictedRight*45;
+            Require(game.Track.GetNearest(offRoad).distance>game.Track.roadHalfWidth+12,
+                "The restriction test must stand sufficiently far outside every road segment.");
+            game.Car.Teleport(offRoad,Heading(restrictedRoad.tangent));
+            yield return new WaitForSecondsRealtime(.25f);
+            report.restrictedAtStart=game.Rally.RestrictedSecondsRemaining;
+            report.restrictedCountdownStarts=game.Rally.RestrictedActive && report.restrictedAtStart>9 && report.restrictedAtStart<10;
+            Require(report.restrictedCountdownStarts,"Restricted zone must begin a10second return-to-road countdown.");
+            game.View.transform.position=(Vector3)offRoad+new Vector3(0,0,-10);
+            yield return new WaitForEndOfFrame(); Capture("restricted-zone-countdown.png"); yield return null;
+            game.TogglePause();
+            float restrictedPaused=game.Rally.RestrictedSecondsRemaining;
+            yield return new WaitForSecondsRealtime(.25f);
+            report.restrictedAfterPause=game.Rally.RestrictedSecondsRemaining;
+            report.restrictedCountdownPauses=Mathf.Abs(report.restrictedAfterPause-restrictedPaused)<.001f;
+            Require(report.restrictedCountdownPauses,"Pausing must freeze the restricted-zone countdown.");
+            game.TogglePause();
+            game.Car.Teleport(restrictedRoad.point,Heading(restrictedRoad.tangent));
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
+            report.restrictedReturnResets=!game.Rally.RestrictedActive && game.Rally.RestrictedSecondsRemaining>=9.99f;
+            Require(report.restrictedReturnResets,"Returning to the road must clear and reset the warning.");
+            game.Car.Teleport(offRoad,Heading(restrictedRoad.tangent));
+            yield return new WaitForSecondsRealtime(10.15f);
+            report.restrictedAfterRecovery=game.Rally.RestrictedSecondsRemaining;
+            report.restrictedExpiryRecovers=!game.Rally.RestrictedActive
+                && game.Track.GetNearest(game.Car.transform.position).distance<game.Track.roadHalfWidth
+                && game.Rally.State.ToString()=="Racing";
+            Require(report.restrictedExpiryRecovers,"Countdown expiry must recover onto the road without restarting the stage.");
+
+            // Restore chase margin for independent obstacle and finish verification.
+            game.Rally.Restart(); game.Car.ExternalInput=true;
+            game.Car.TestInput=new Vector3(1,0,0);
+            yield return new WaitForSecondsRealtime(.55f);
+            game.Car.TestInput=Vector3.zero;
+            float warningApproach=Mathf.Max(0,hazards.HazardDistances[0]-28);
+            for(float distance=60;distance<warningApproach;distance+=60)
+            {
+                var point=game.Track.GetAtDistance(distance);
+                game.Car.Teleport(point.point,Heading(point.tangent));
+                yield return new WaitForFixedUpdate();
+            }
+            var warningPoint=game.Track.GetAtDistance(warningApproach);
+            game.Car.Teleport(warningPoint.point,Heading(warningPoint.tangent));
+            yield return new WaitForFixedUpdate(); yield return null;
+            report.obstacleWarning=game.Rally.HazardWarningText;
+            report.obstacleWarningVisible=game.Rally.HazardWarningActive
+                && !string.IsNullOrWhiteSpace(report.obstacleWarning)
+                && game.Rally.HazardWarningDistance>=0 && game.Rally.HazardWarningDistance<60;
+            Require(report.obstacleWarningVisible,"The co-driver overlay must prominently identify the approaching road obstacle.");
+            game.View.transform.position=(Vector3)(warningPoint.point+warningPoint.tangent*12)+new Vector3(0,0,-10);
+            yield return new WaitForEndOfFrame(); Capture("large-obstacle-warning.png"); yield return null;
+
             Vector2 mudPosition = Vector2.zero, rockPosition = Vector2.zero;
             bool foundMud = false, foundRock = false;
             foreach (Vector2 position in hazards.HazardPositions)
@@ -188,6 +285,7 @@ namespace Redline
             yield return new WaitForFixedUpdate();
             report.mudAffectsCar = game.Car.IsMud;
             Require(report.mudAffectsCar, "Driving on the mud patch must select slippery physics.");
+            game.View.transform.position=(Vector3)mudPosition+new Vector3(0,0,-10);
             yield return new WaitForEndOfFrame();
             Capture("mud-hazard.png");
             yield return null;
@@ -200,7 +298,9 @@ namespace Redline
 
             // Advance only in valid short route increments. This exercises production
             // progress/pace-note logic without adding test-only gameplay shortcuts.
-            game.Car.ResetToStart();
+            game.Rally.Restart(); game.Car.ExternalInput=true;
+            game.Car.TestInput=new Vector3(1,0,0);
+            yield return new WaitForSecondsRealtime(.2f);
             game.Car.TestInput = Vector3.zero;
             for (float distance = 70; distance < game.Track.Length - 55; distance += 70)
             {
@@ -247,7 +347,7 @@ namespace Redline
             game.Car.TestInput = Vector3.zero;
             bool fogCaptured = false;
             float fogWait = Time.realtimeSinceStartup;
-            while (game.Rally.State.ToString() == "Racing" && Time.realtimeSinceStartup-fogWait < 20)
+            while (game.Rally.State.ToString() == "Racing" && Time.realtimeSinceStartup-fogWait < 27)
             {
                 if (!fogCaptured && game.Rally.FogGap < 65)
                 {
