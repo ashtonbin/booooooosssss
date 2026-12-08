@@ -1,0 +1,1313 @@
+fileFormatVersion: 2
+guid: 09f9510be7c25f14cb89b3c5da025603
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3400200946764514565
+    second: LaughingEmoji_0
+  - first:
+      213: -6248986454866039028
+    second: LaughingEmoji_1
+  - first:
+      213: 8839156107093748406
+    second: LaughingEmoji_2
+  - first:
+      213: -5950171681029757938
+    second: LaughingEmoji_3
+  - first:
+      213: -9106060059657507033
+    second: LaughingEmoji_4
+  - first:
+      213: -8768464295661572520
+    second: LaughingEmoji_5
+  - first:
+      213: 6406915837917192208
+    second: LaughingEmoji_6
+  - first:
+      213: 2733529307421914852
+    second: LaughingEmoji_7
+  - first:
+      213: -4911138525958445344
+    second: LaughingEmoji_8
+  - first:
+      213: 3686655824915941238
+    second: LaughingEmoji_9
+  - first:
+      213: -3226702838443139330
+    second: LaughingEmoji_10
+  - first:
+      213: 8859499824589709583
+    second: LaughingEmoji_11
+  - first:
+      213: 5473135940153756836
+    second: LaughingEmoji_12
+  - first:
+      213: -7742040796331288933
+    second: LaughingEmoji_13
+  - first:
+      213: 838126738765913360
+    second: LaughingEmoji_14
+  - first:
+      213: 6811965900722247767
+    second: LaughingEmoji_15
+  - first:
+      213: -2219528449721213407
+    second: LaughingEmoji_16
+  - first:
+      213: 3097528322088986747
+    second: LaughingEmoji_17
+  - first:
+      213: -4991419535515769968
+    second: LaughingEmoji_18
+  - first:
+      213: -361214020992502916
+    second: LaughingEmoji_19
+  - first:
+      213: 8807612480815750523
+    second: LaughingEmoji_20
+  - first:
+      213: -4375597114838881258
+    second: LaughingEmoji_21
+  - first:
+      213: -581970538859431345
+    second: LaughingEmoji_22
+  - first:
+      213: -2040886752988046240
+    second: LaughingEmoji_23
+  - first:
+      213: 3594514008878323340
+    second: LaughingEmoji_24
+  - first:
+      213: -4121691817140369956
+    second: LaughingEmoji_25
+  - first:
+      213: 6886763605035461337
+    second: LaughingEmoji_26
+  - first:
+      213: 5803796129553347756
+    second: LaughingEmoji_27
+  - first:
+      213: 7038005322025958239
+    second: LaughingEmoji_28
+  - first:
+      213: -2863004878380350104
+    second: LaughingEmoji_29
+  - first:
+      213: -219606927865082789
+    second: LaughingEmoji_30
+  - first:
+      213: 7857497956677901820
+    second: LaughingEmoji_31
+  - first:
+      213: -3046038993890361582
+    second: LaughingEmoji_32
+  - first:
+      213: -9047509645936695998
+    second: LaughingEmoji_33
+  - first:
+      213: 9207642416755847311
+    second: LaughingEmoji_34
+  - first:
+      213: 1535839928680579133
+    second: LaughingEmoji_35
+  - first:
+      213: 38095954501445360
+    second: LaughingEmoji_36
+  - first:
+      213: 6793136524874018618
+    second: LaughingEmoji_37
+  - first:
+      213: 8860717907140190670
+    second: LaughingEmoji_38
+  - first:
+      213: -5072102286801846648
+    second: LaughingEmoji_39
+  - first:
+      213: 2047744464743355765
+    second: LaughingEmoji_40
+  - first:
+      213: 1139793944794483570
+    second: LaughingEmoji_41
+  - first:
+      213: 5503239264659022195
+    second: LaughingEmoji_42
+  - first:
+      213: -5420432715497886301
+    second: LaughingEmoji_43
+  - first:
+      213: 9075844646141740652
+    second: LaughingEmoji_44
+  - first:
+      213: 3150109377054900239
+    second: LaughingEmoji_45
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: LaughingEmoji_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 2247
+        width: 244
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50588dcfeb0ff2f20800000000000000
+      internalID: 3400200946764514565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_1
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 2365
+        width: 34
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0f6b778de32749a0800000000000000
+      internalID: -6248986454866039028
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_2
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 2391
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ba2c85c5adfaaa70800000000000000
+      internalID: 8839156107093748406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_3
+      rect:
+        serializedVersion: 2
+        x: 609
+        y: 2247
+        width: 244
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e04e1a7a16ebc6da0800000000000000
+      internalID: -5950171681029757938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_4
+      rect:
+        serializedVersion: 2
+        x: 1062
+        y: 2365
+        width: 34
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72fedb82f96c0a180800000000000000
+      internalID: -9106060059657507033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_5
+      rect:
+        serializedVersion: 2
+        x: 1086
+        y: 2391
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85e656f2e28205680800000000000000
+      internalID: -8768464295661572520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_6
+      rect:
+        serializedVersion: 2
+        x: 1210
+        y: 2247
+        width: 244
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 010e0e06200f9e850800000000000000
+      internalID: 6406915837917192208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_7
+      rect:
+        serializedVersion: 2
+        x: 1663
+        y: 2365
+        width: 34
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e6b0081c627fe520800000000000000
+      internalID: 2733529307421914852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_8
+      rect:
+        serializedVersion: 2
+        x: 1687
+        y: 2391
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e6e28de78128dbb0800000000000000
+      internalID: -4911138525958445344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_9
+      rect:
+        serializedVersion: 2
+        x: 1811
+        y: 2247
+        width: 244
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6774d35a0f1a92330800000000000000
+      internalID: 3686655824915941238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_10
+      rect:
+        serializedVersion: 2
+        x: 2264
+        y: 2365
+        width: 34
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efe1ade3dd27833d0800000000000000
+      internalID: -3226702838443139330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_11
+      rect:
+        serializedVersion: 2
+        x: 2288
+        y: 2391
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f012e4c962443fa70800000000000000
+      internalID: 8859499824589709583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_12
+      rect:
+        serializedVersion: 2
+        x: 2412
+        y: 2399
+        width: 88
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4acc940c32c74fb40800000000000000
+      internalID: 5473135940153756836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_13
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 2308
+        width: 52
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9657123aeebe8490800000000000000
+      internalID: -7742040796331288933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_14
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 2346
+        width: 23
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01d16ec04df91ab00800000000000000
+      internalID: 838126738765913360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_15
+      rect:
+        serializedVersion: 2
+        x: 1005
+        y: 2308
+        width: 52
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7589f9635e6f88e50800000000000000
+      internalID: 6811965900722247767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_16
+      rect:
+        serializedVersion: 2
+        x: 1047
+        y: 2346
+        width: 23
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12e5e7172a6a231e0800000000000000
+      internalID: -2219528449721213407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_17
+      rect:
+        serializedVersion: 2
+        x: 1606
+        y: 2308
+        width: 52
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7863d7f891acfa20800000000000000
+      internalID: 3097528322088986747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_18
+      rect:
+        serializedVersion: 2
+        x: 1648
+        y: 2346
+        width: 23
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09323acc06aeabab0800000000000000
+      internalID: -4991419535515769968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_19
+      rect:
+        serializedVersion: 2
+        x: 2207
+        y: 2308
+        width: 52
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c73f9def2c5bcfaf0800000000000000
+      internalID: -361214020992502916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_20
+      rect:
+        serializedVersion: 2
+        x: 2249
+        y: 2346
+        width: 23
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7dd156f2ecea3a70800000000000000
+      internalID: 8807612480815750523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_21
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 2248
+        width: 42
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61cedc16b91c643c0800000000000000
+      internalID: -4375597114838881258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_22
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 2278
+        width: 41
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4a7a89d0ec6ce7f0800000000000000
+      internalID: -581970538859431345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_23
+      rect:
+        serializedVersion: 2
+        x: 949
+        y: 2248
+        width: 42
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06cd85daf405da3e0800000000000000
+      internalID: -2040886752988046240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_24
+      rect:
+        serializedVersion: 2
+        x: 980
+        y: 2278
+        width: 41
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c869b5f427742e130800000000000000
+      internalID: 3594514008878323340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_25
+      rect:
+        serializedVersion: 2
+        x: 1550
+        y: 2248
+        width: 42
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd5c6b5412fccc6c0800000000000000
+      internalID: -4121691817140369956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_26
+      rect:
+        serializedVersion: 2
+        x: 1581
+        y: 2278
+        width: 41
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9da2a3ad203b29f50800000000000000
+      internalID: 6886763605035461337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_27
+      rect:
+        serializedVersion: 2
+        x: 2151
+        y: 2248
+        width: 42
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca470da74d93b8050800000000000000
+      internalID: 5803796129553347756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_28
+      rect:
+        serializedVersion: 2
+        x: 2182
+        y: 2278
+        width: 41
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5b7aaa2d840ca160800000000000000
+      internalID: 7038005322025958239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_29
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 100
+        width: 2376
+        height: 2136
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 865cde16b309448d0800000000000000
+      internalID: -2863004878380350104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_30
+      rect:
+        serializedVersion: 2
+        x: 2473
+        y: 1969
+        width: 27
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5c0362a9acc3fcf0800000000000000
+      internalID: -219606927865082789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_31
+      rect:
+        serializedVersion: 2
+        x: 2413
+        y: 1799
+        width: 87
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfdd423c2c07b0d60800000000000000
+      internalID: 7857497956677901820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_32
+      rect:
+        serializedVersion: 2
+        x: 2473
+        y: 1368
+        width: 27
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21f3d257cab4ab5d0800000000000000
+      internalID: -3046038993890361582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_33
+      rect:
+        serializedVersion: 2
+        x: 2412
+        y: 1197
+        width: 88
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 245e50ca9e9c07280800000000000000
+      internalID: -9047509645936695998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_34
+      rect:
+        serializedVersion: 2
+        x: 2473
+        y: 767
+        width: 27
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f803d8d6efd18cf70800000000000000
+      internalID: 9207642416755847311
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_35
+      rect:
+        serializedVersion: 2
+        x: 2413
+        y: 597
+        width: 87
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d300ed42746605510800000000000000
+      internalID: 1535839928680579133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_36
+      rect:
+        serializedVersion: 2
+        x: 2473
+        y: 166
+        width: 27
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f6207b9118578000800000000000000
+      internalID: 38095954501445360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_37
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 0
+        width: 90
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3fe8d38da1164e50800000000000000
+      internalID: 6793136524874018618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_38
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 0
+        width: 35
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec1a80e8df797fa70800000000000000
+      internalID: 8860717907140190670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_39
+      rect:
+        serializedVersion: 2
+        x: 609
+        y: 0
+        width: 90
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88ebab2e7d54c99b0800000000000000
+      internalID: -5072102286801846648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_40
+      rect:
+        serializedVersion: 2
+        x: 1086
+        y: 0
+        width: 35
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 575dcc3cdbc0b6c10800000000000000
+      internalID: 2047744464743355765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_41
+      rect:
+        serializedVersion: 2
+        x: 1210
+        y: 0
+        width: 90
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27bcd9ccd8c51df00800000000000000
+      internalID: 1139793944794483570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_42
+      rect:
+        serializedVersion: 2
+        x: 1687
+        y: 0
+        width: 35
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 371abfb24fe6f5c40800000000000000
+      internalID: 5503239264659022195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_43
+      rect:
+        serializedVersion: 2
+        x: 1811
+        y: 0
+        width: 90
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ada7d7f921c6c4b0800000000000000
+      internalID: -5420432715497886301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_44
+      rect:
+        serializedVersion: 2
+        x: 2288
+        y: 0
+        width: 35
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c66c8e9ae90e3fd70800000000000000
+      internalID: 9075844646141740652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaughingEmoji_45
+      rect:
+        serializedVersion: 2
+        x: 2412
+        y: 0
+        width: 88
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f000cf6d9cf67bb20800000000000000
+      internalID: 3150109377054900239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      LaughingEmoji_0: 3400200946764514565
+      LaughingEmoji_1: -6248986454866039028
+      LaughingEmoji_10: -3226702838443139330
+      LaughingEmoji_11: 8859499824589709583
+      LaughingEmoji_12: 5473135940153756836
+      LaughingEmoji_13: -7742040796331288933
+      LaughingEmoji_14: 838126738765913360
+      LaughingEmoji_15: 6811965900722247767
+      LaughingEmoji_16: -2219528449721213407
+      LaughingEmoji_17: 3097528322088986747
+      LaughingEmoji_18: -4991419535515769968
+      LaughingEmoji_19: -361214020992502916
+      LaughingEmoji_2: 8839156107093748406
+      LaughingEmoji_20: 8807612480815750523
+      LaughingEmoji_21: -4375597114838881258
+      LaughingEmoji_22: -581970538859431345
+      LaughingEmoji_23: -2040886752988046240
+      LaughingEmoji_24: 3594514008878323340
+      LaughingEmoji_25: -4121691817140369956
+      LaughingEmoji_26: 6886763605035461337
+      LaughingEmoji_27: 5803796129553347756
+      LaughingEmoji_28: 7038005322025958239
+      LaughingEmoji_29: -2863004878380350104
+      LaughingEmoji_3: -5950171681029757938
+      LaughingEmoji_30: -219606927865082789
+      LaughingEmoji_31: 7857497956677901820
+      LaughingEmoji_32: -3046038993890361582
+      LaughingEmoji_33: -9047509645936695998
+      LaughingEmoji_34: 9207642416755847311
+      LaughingEmoji_35: 1535839928680579133
+      LaughingEmoji_36: 38095954501445360
+      LaughingEmoji_37: 6793136524874018618
+      LaughingEmoji_38: 8860717907140190670
+      LaughingEmoji_39: -5072102286801846648
+      LaughingEmoji_4: -9106060059657507033
+      LaughingEmoji_40: 2047744464743355765
+      LaughingEmoji_41: 1139793944794483570
+      LaughingEmoji_42: 5503239264659022195
+      LaughingEmoji_43: -5420432715497886301
+      LaughingEmoji_44: 9075844646141740652
+      LaughingEmoji_45: 3150109377054900239
+      LaughingEmoji_5: -8768464295661572520
+      LaughingEmoji_6: 6406915837917192208
+      LaughingEmoji_7: 2733529307421914852
+      LaughingEmoji_8: -4911138525958445344
+      LaughingEmoji_9: 3686655824915941238
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

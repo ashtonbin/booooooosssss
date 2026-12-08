@@ -13,6 +13,9 @@ namespace Redline
         public bool HasStarted => State != StageState.WaitingForThrottle;
         public float Elapsed { get; private set; }
         public float ProgressDistance { get; private set; }
+        public int CompletionPercent => State==StageState.Finished ? 100 : Mathf.Clamp(Mathf.FloorToInt(
+            (State==StageState.Tunnel ? game.Car.GuidedDistance : ProgressDistance)/game.Track.Length*100),0,99);
+        public bool LaughingEmojiLoaded => laughingEmoji != null;
         public float FogDistance { get; private set; } = -200;
         public float FogGap => routeDistance - FogDistance;
         public string CurrentNote { get; private set; } = "STRAIGHT";
@@ -30,7 +33,7 @@ namespace Redline
         float routeDistance, finishHold, fade, warningFlash, roadClearUntil;
         int warningIndex = -1;
         float crashTime;
-        Texture2D pixel;
+        Texture2D pixel, laughingEmoji;
         GUIStyle text, small, button;
         Font font;
 
@@ -239,6 +242,7 @@ namespace Redline
         {
             if (pixel) return;
             pixel = new Texture2D(1,1); pixel.SetPixel(0,0,Color.white); pixel.Apply();
+            laughingEmoji = Resources.Load<Texture2D>("LaughingEmoji");
             font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Liberation Sans" },28);
             text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 34, fontStyle=FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter, padding = new RectOffset(), margin = new RectOffset() };
@@ -267,6 +271,8 @@ namespace Redline
             {
                 GUI.color = new Color(.025f,.031f,.038f,fade*.96f);
                 GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel); GUI.color=Color.white;
+                if(State!=StageState.Finished && laughingEmoji)
+                    GUI.DrawTexture(new Rect(720,145,160,160),laughingEmoji,ScaleMode.ScaleToFit,true);
                 GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : State==StageState.Crashed?"YOU CRASHED":"IT CAUGHT YOU",text);
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
@@ -277,6 +283,8 @@ namespace Redline
                 DrawPaceCard();
                 if (RestrictedActive && State == StageState.Racing) DrawRestrictedZone();
             }
+            if(State!=StageState.Crashed || Time.unscaledTime-crashTime>=1.4f)
+                Type(new Rect(30,20,200,76),CompletionPercent+"%",54,Color.white,true,TextAnchor.MiddleLeft);
             GUI.matrix=oldMatrix; GUI.color=oldColor;
         }
 
