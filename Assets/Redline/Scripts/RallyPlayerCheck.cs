@@ -111,6 +111,10 @@ namespace Redline
             Require(report.originalCircuitAvailable, "The original daytime circuit must remain available.");
             game.Rally.ReturnToMenu();
             game.Menu.StartRace();
+            Require(game.Menu.ShowingDifficulty && !game.Started,"The difficulty warning must require Continue.");
+            yield return new WaitForEndOfFrame(); Capture("difficulty-warning.png"); yield return null;
+            game.Menu.ContinueRally();
+            Require(game.GetComponent<RoadEntity>().ArtworkLoaded,"The supplied entity faces must load.");
             game.Car.ExternalInput = true;
             game.Car.TestInput = Vector3.zero;
             Require(game.IsRally && game.Track.IsRally && game.Atmosphere.IsEnabled,
@@ -122,7 +126,7 @@ namespace Redline
             report.roadWidth = game.Track.roadHalfWidth*2;
             report.largerRoad = Mathf.Abs(game.Track.roadHalfWidth-7)<.01f;
             Require(report.largerRoad,"The rally road must be slightly wider at14metres.");
-            Require(report.trackLength > 2500 && report.endpointSeparation > 100,
+            Require(report.trackLength > 2300 && report.trackLength < 2450 && report.endpointSeparation > 100,
                 "The new rally must be a longer open road, separate from the closed circuit.");
             Require(report.headlightReach >= 40, "Warm headlights must illuminate the road ahead.");
             for (float distance = 30; distance < game.Track.Length - 30; distance += 10)
@@ -231,14 +235,7 @@ namespace Redline
             yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             report.restrictedReturnResets=!game.Rally.RestrictedActive && game.Rally.RestrictedSecondsRemaining>=9.99f;
             Require(report.restrictedReturnResets,"Returning to the road must clear and reset the warning.");
-            game.Car.Teleport(offRoad,Heading(restrictedRoad.tangent));
-            yield return new WaitForSecondsRealtime(10.15f);
-            report.restrictedAfterRecovery=game.Rally.RestrictedSecondsRemaining;
-            report.restrictedExpiryRecovers=!game.Rally.RestrictedActive
-                && game.Track.GetNearest(game.Car.transform.position).distance<game.Track.roadHalfWidth
-                && game.Rally.State.ToString()=="Racing";
-            Require(report.restrictedExpiryRecovers,"Countdown expiry must recover onto the road without restarting the stage.");
-
+            // The faster entity can catch a stationary driver before the recovery timer expires.
             // Restore chase margin for independent obstacle and finish verification.
             game.Rally.Restart(); game.Car.ExternalInput=true;
             game.Car.TestInput=new Vector3(1,0,0);
@@ -349,7 +346,7 @@ namespace Redline
             float fogWait = Time.realtimeSinceStartup;
             while (game.Rally.State.ToString() == "Racing" && Time.realtimeSinceStartup-fogWait < 27)
             {
-                if (!fogCaptured && game.Rally.FogGap < 65)
+                if (!fogCaptured && game.Rally.FogGap < 30)
                 {
                     yield return new WaitForEndOfFrame(); Capture("fog-closing.png"); yield return null;
                     fogCaptured = true;

@@ -1,16 +1,16 @@
 # Unity rally prototype
 
-One nighttime rally stage with a following fog bank, text pace notes, simple road hazards, and an automatic tunnel finish. The original daytime circuit and single-car Vehicles page are also included.
+One nighttime rally stage with a road-following entity, text pace notes, simple road hazards, and an automatic tunnel finish. The original daytime circuit and single-car Vehicles page are also included.
 
-The rally follows a winding 4.76 km road, 14 m wide, with chicanes, sharp bends and return hairpins. Twenty-four rock clusters, broken fences and mud patches require changes of line. Large distance-based warnings identify the obstruction and the clear side of the road.
+The rally follows a winding 2.38 km road, 14 m wide, with chicanes, sharp bends and return hairpins. Twenty-four rock clusters, broken fences and mud patches require changes of line. Large distance-based warnings identify the obstruction and the clear side of the road.
 
-Going too far off-road starts a pulsing red 10-second restricted-zone countdown. Returning to the road or shoulder clears it; letting it expire recovers the car without resetting the stage clock or fog chase.
+Going too far off-road starts a pulsing red 10-second restricted-zone countdown. Returning to the road or shoulder clears it; letting it expire recovers the car without resetting the stage clock or entity chase.
 
 ## Open and play
 
 1. Open this folder in Unity Hub with **Unity 6000.3.21f1**.
 2. Open `Assets/Scenes/RedeyeCircuit.unity` and press **Play**.
-3. Choose **Start → Night rally**. The stage clock and chasing fog begin with the first gas input.
+3. Choose **Start → Night rally**. The stage clock and pursuing entity begin with the first gas input.
 
 The road, car, menu, and atmosphere are created at runtime, so the edit-mode scene is intentionally minimal. Choose **Start → Original circuit** for the original track.
 
@@ -39,4 +39,6 @@ Opt-in player verification modes:
 - `--rally-check <output-directory>` checks the stage start, hazards, fog, pace notes, and tunnel finish.
 - `--rally-drive-check <output-directory>` drives the full route using normal throttle/brake/steering and records RPM telemetry.
 
-The checks cover a complete drive of the route, the restricted-zone countdown, road-hazard effects, pause, fog capture and the automatic tunnel finish. Sustained audio was checked across a 91-second acceleration, shift, hold, lift, and reapplication sequence.
+The checks cover a complete drive of the route, the restricted-zone countdown, road-hazard effects, pause, entity capture and the automatic tunnel finish. Sustained audio was checked across a 91-second acceleration, shift, hold, lift, and reapplication sequence.
+
+The rally requires acknowledging a very-hard difficulty warning. A road-following entity rapidly crossfades three supplied horror faces, with animated distortion. Its faster pursuit leaves little margin for mistakes.

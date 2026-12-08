@@ -51,7 +51,7 @@ namespace Redline
         {
             State = StageState.WaitingForThrottle; Elapsed = ProgressDistance = finishHold = fade = 0;
             routeDistance = game.Track.GetNearest(game.Car.transform.position).progress * game.Track.Length;
-            FogDistance = -200; CurrentNote = "STRAIGHT";
+            FogDistance = -90; CurrentNote = "STRAIGHT";
             RestrictedActive = HazardWarningActive = false;
             RestrictedSecondsRemaining = 10; warningIndex = -1; warningFlash = roadClearUntil = 0;
             game.Car.HoldForThrottle = game.IsRally;
@@ -103,7 +103,7 @@ namespace Redline
                     routeDistance = distance;
                     ProgressDistance = Mathf.Max(ProgressDistance, distance);
                 }
-                float fogSpeed = 9.5f + Mathf.Min(2.5f, Elapsed / 80) + Mathf.Clamp((FogGap - 200) * .035f, 0, 8);
+                float fogSpeed = 12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11);
                 FogDistance += fogSpeed * dt;
                 game.Atmosphere.SetFog(FogDistance, true);
                 UpdateNote();
@@ -256,7 +256,7 @@ namespace Redline
             {
                 GUI.color = new Color(.025f,.031f,.038f,fade*.96f);
                 GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel); GUI.color=Color.white;
-                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : "THE FOG CAUGHT YOU",text);
+                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : "IT CAUGHT YOU",text);
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
                 if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
@@ -268,7 +268,7 @@ namespace Redline
                 if (State == StageState.Racing && FogGap < 110)
                 {
                     small.normal.textColor = new Color(1,.57f,.39f);
-                    GUI.Label(new Rect(520,193,560,30),"FOG CLOSING — KEEP MOVING",small);
+                    GUI.Label(new Rect(520,193,560,30),"IT'S RIGHT BEHIND YOU - KEEP MOVING",small);
                     small.normal.textColor = text.normal.textColor;
                 }
             }
@@ -307,7 +307,7 @@ namespace Redline
                 Fill(new Rect(488,141,740,3),new Color(1,1,1,.13f));
                 Fill(new Rect(488,141,740*fill,3),accent);
             }
-            string secondary = State == StageState.WaitingForThrottle ? "Reach the tunnel before the fog" :
+            string secondary = State == StageState.WaitingForThrottle ? "Reach the tunnel before it catches you" :
                 State == StageState.Tunnel ? "You're in shelter" :
                 (hazard ? "NEXT: "+NextTurnText+"  /  "+(Mathf.CeilToInt(NextTurnDistance/10)*10)+" m     |     " : "")+
                 TimeString(Elapsed)+"     |     "+Mathf.Max(0,(game.Track.Length-ProgressDistance)/1000).ToString("0.0")+" km to tunnel";

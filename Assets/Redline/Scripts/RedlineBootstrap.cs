@@ -91,6 +91,7 @@ namespace Redline
             Atmosphere = gameObject.AddComponent<NightAtmosphere>();
             Atmosphere.Initialize(this); Atmosphere.SetEnabled(true);
             Rally = gameObject.AddComponent<RallyStage>(); Rally.Initialize(this);
+            gameObject.AddComponent<RoadEntity>().Initialize(this);
             BestLap = PlayerPrefs.GetFloat("Redline.BestLap", 0);
             Master = PlayerPrefs.GetFloat("Redline.Master", .8f);
             Rumble = PlayerPrefs.GetFloat("Redline.Rumble", 1);

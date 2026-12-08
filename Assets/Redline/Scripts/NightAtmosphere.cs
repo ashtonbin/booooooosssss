@@ -121,7 +121,7 @@ namespace Redline
             var surface = game.Track.GetAtDistance(Mathf.Max(0, fogDistance));
             FogWorldPosition = surface.point + surface.tangent * Mathf.Min(0, fogDistance);
             Shader.SetGlobalVector(FogId, new Vector4(FogWorldPosition.x, FogWorldPosition.y,
-                IsEnabled && fogActive ? 1 : 0, Time.time));
+                0, Time.time));
         }
 
         void LateUpdate()

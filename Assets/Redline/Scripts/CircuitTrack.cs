@@ -129,6 +129,29 @@ namespace Redline
                 }
             }
             Points[Points.Length - 1] = knots[knots.Length - 1];
+            // Keep half of the technical route, with a clean final approach to shelter.
+            float originalLength = 0;
+            for (int i=1;i<Points.Length;i++) originalLength += Vector2.Distance(Points[i-1],Points[i]);
+            float cut = originalLength*.5f-80;
+            float travelled = 0;
+            var shortened = new System.Collections.Generic.List<Vector2>();
+            shortened.Add(Points[0]);
+            for (int i=1;i<Points.Length;i++)
+            {
+                float segment = Vector2.Distance(Points[i-1],Points[i]);
+                if (travelled+segment>=cut)
+                {
+                    Vector2 end = Vector2.Lerp(Points[i-1],Points[i],(cut-travelled)/segment);
+                    Vector2 forward = (Points[i]-Points[i-1]).normalized;
+                    shortened.Add(end);
+                    for(int j=1;j<=80;j++) shortened.Add(end+forward*j);
+                    break;
+                }
+                shortened.Add(Points[i]); travelled+=segment;
+            }
+            Points = shortened.ToArray(); cumulative = new float[Points.Length+1];
+            min = new Vector2(float.MaxValue,float.MaxValue); max = new Vector2(float.MinValue,float.MinValue);
+            foreach(Vector2 point in Points) { min=Vector2.Min(min,point); max=Vector2.Max(max,point); }
             min = Vector2.Min(min, Points[Points.Length - 1]);
             max = Vector2.Max(max, Points[Points.Length - 1]);
             for (int i = 0; i < Points.Length - 1; i++)
@@ -158,6 +181,20 @@ namespace Redline
             MakeEdge("Inside edge", roadHalfWidth - .42f);
             MakeEdge("Outside edge", -roadHalfWidth + .42f);
             MakeStartLine(startTangent);
+            if(IsRally)
+            {
+                // An approach road lets the pursuer arrive from behind the starting line.
+                MakeApproach(roadHalfWidth+sidewalkWidth,sidewalkMaterial,1,.12f,startTangent);
+                MakeApproach(roadHalfWidth,roadMaterial,2,.22f,startTangent);
+            }
+        }
+
+        void MakeApproach(float width,Material material,int order,float scale,Vector2 forward)
+        {
+            Vector2 right=new Vector2(forward.y,-forward.x), a=Points[0]-forward*110,b=Points[0]+forward*.1f;
+            Vector3[] v={a-right*width,a+right*width,b-right*width,b+right*width};
+            Vector2[] uv=new Vector2[4]; for(int i=0;i<4;i++)uv[i]=(Vector2)v[i]*scale;
+            MakeMesh("Starting approach",v,uv,new[]{0,1,2,1,3,2},material,order);
         }
 
         /// <summary>Closest segment projection; progress follows the racing direction from the start line.</summary>

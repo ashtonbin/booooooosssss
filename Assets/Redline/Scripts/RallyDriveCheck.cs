@@ -44,6 +44,7 @@ namespace Redline
         void Start()
         {
             game=FindFirstObjectByType<RedlineBootstrap>(); game.Menu.StartRace();
+            game.Menu.ContinueRally();
             game.Car.ExternalInput=true; Time.timeScale=3;
             telemetry=new StreamWriter(Path.Combine(directory,"engine-drive-telemetry.csv"));
             telemetry.WriteLine("elapsed_s,engine_rpm,gear,throttle,speed_mps,forward_speed_mps,stage");

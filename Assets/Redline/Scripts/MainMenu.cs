@@ -11,6 +11,7 @@ namespace Redline
         public RedlineBootstrap Game;
         public bool ShowingVehicles { get; private set; }
         public bool ShowingStages { get; private set; }
+        public bool ShowingDifficulty { get; private set; }
         public bool VehicleImageLoaded => vehicle != null;
 
         readonly string[] choices = { "Start", "Vehicles", "Quit" };
@@ -49,6 +50,12 @@ namespace Redline
             var keys = Keyboard.current;
             if (keys != null)
             {
+                if(ShowingDifficulty)
+                {
+                    if(keys.escapeKey.wasPressedThisFrame) ShowHome();
+                    if(keys.enterKey.wasPressedThisFrame) ContinueRally();
+                    return;
+                }
                 if (ShowingVehicles)
                 {
                     if (keys.escapeKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame)
@@ -67,6 +74,12 @@ namespace Redline
             var pad = Gamepad.current;
             if (pad != null)
             {
+                if(ShowingDifficulty)
+                {
+                    if(pad.buttonEast.wasPressedThisFrame) ShowHome();
+                    else if(pad.buttonSouth.wasPressedThisFrame) ContinueRally();
+                    return;
+                }
                 if (ShowingVehicles)
                 {
                     if (pad.buttonEast.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame) ShowHome();
@@ -105,12 +118,19 @@ namespace Redline
             selected = 1;
         }
 
-        public void ShowHome() { ShowingVehicles = ShowingStages = false; selected = 0; }
+        public void ShowHome() { ShowingDifficulty = ShowingVehicles = ShowingStages = false; selected = 0; }
 
         public void StartRace()
         {
             if (!Game) return;
             ShowingVehicles = ShowingStages = false;
+            ShowingDifficulty = true;
+        }
+
+        public void ContinueRally()
+        {
+            if(!Game || !ShowingDifficulty) return;
+            ShowingDifficulty = false;
             Game.StartRally();
         }
 
@@ -145,7 +165,19 @@ namespace Redline
             Vector3 origin = new Vector3((Screen.width - 1600 * scale) * .5f,
                 (Screen.height - 900 * scale) * .5f, 0);
             GUI.matrix = Matrix4x4.TRS(origin, Quaternion.identity, Vector3.one * scale);
-            if (ShowingVehicles) DrawVehicles();
+            if(ShowingDifficulty)
+            {
+                label.alignment=TextAnchor.MiddleCenter;
+                label.normal.textColor=new Color(1,.24f,.18f);
+                Text(new Rect(350,285,900,70),"THIS IS VERY HARD",42);
+                label.normal.textColor=new Color(.9f,.9f,.9f);
+                Text(new Rect(350,370,900,65),"The entity is fast. Keep moving and follow the road.",24);
+                Text(new Rect(350,427,900,40),"Reach the tunnel. One mistake can cost the run.",22);
+                if(PlainButton(new Rect(650,535,300,58),"Continue",true)) ContinueRally();
+                if(PlainButton(new Rect(650,615,300,48),"Back",false)) ShowHome();
+                label.alignment=TextAnchor.MiddleLeft;
+            }
+            else if (ShowingVehicles) DrawVehicles();
             else
             {
                 for (int i = 0; i < choices.Length; i++)
