@@ -1,0 +1,1963 @@
+fileFormatVersion: 2
+guid: 7e3ac51420fe042419b2747761da1144
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3958308067791511152
+    second: GrieferAtlas_0
+  - first:
+      213: 5554012376769433581
+    second: GrieferAtlas_1
+  - first:
+      213: 2562263978765993515
+    second: GrieferAtlas_2
+  - first:
+      213: 5928983936344292306
+    second: GrieferAtlas_3
+  - first:
+      213: 8138715376611926691
+    second: GrieferAtlas_4
+  - first:
+      213: -1572474728604344633
+    second: GrieferAtlas_5
+  - first:
+      213: 5057452319263182412
+    second: GrieferAtlas_6
+  - first:
+      213: 6008764307551551048
+    second: GrieferAtlas_7
+  - first:
+      213: -5863261850791149096
+    second: GrieferAtlas_8
+  - first:
+      213: 3809579587116455903
+    second: GrieferAtlas_9
+  - first:
+      213: 3760943913808364913
+    second: GrieferAtlas_10
+  - first:
+      213: -5907709474958937288
+    second: GrieferAtlas_11
+  - first:
+      213: 7123670313146794953
+    second: GrieferAtlas_12
+  - first:
+      213: 969324502226850698
+    second: GrieferAtlas_13
+  - first:
+      213: -720385834998320197
+    second: GrieferAtlas_14
+  - first:
+      213: -8756766378617508535
+    second: GrieferAtlas_15
+  - first:
+      213: -8775300228161833039
+    second: GrieferAtlas_16
+  - first:
+      213: 7654337872963490367
+    second: GrieferAtlas_17
+  - first:
+      213: -2566136962615509091
+    second: GrieferAtlas_18
+  - first:
+      213: -2218122872554927281
+    second: GrieferAtlas_19
+  - first:
+      213: 3019389129927049296
+    second: GrieferAtlas_20
+  - first:
+      213: 4065074729645128431
+    second: GrieferAtlas_21
+  - first:
+      213: -2926931645781919600
+    second: GrieferAtlas_22
+  - first:
+      213: 7856009674042815371
+    second: GrieferAtlas_23
+  - first:
+      213: 2808692089799819777
+    second: GrieferAtlas_24
+  - first:
+      213: -2068009583279755425
+    second: GrieferAtlas_25
+  - first:
+      213: 2948558349235591016
+    second: GrieferAtlas_26
+  - first:
+      213: 4585688494281615272
+    second: GrieferAtlas_27
+  - first:
+      213: -6533708502968742245
+    second: GrieferAtlas_28
+  - first:
+      213: -994553530334281960
+    second: GrieferAtlas_29
+  - first:
+      213: 2820464095717011896
+    second: GrieferAtlas_30
+  - first:
+      213: 2098610623686844386
+    second: GrieferAtlas_31
+  - first:
+      213: 8453506773064533849
+    second: GrieferAtlas_32
+  - first:
+      213: 6705309810985517395
+    second: GrieferAtlas_33
+  - first:
+      213: 5575667206774448001
+    second: GrieferAtlas_34
+  - first:
+      213: -6735497531152611851
+    second: GrieferAtlas_35
+  - first:
+      213: 2344056240342937558
+    second: GrieferAtlas_36
+  - first:
+      213: -8735544294256413979
+    second: GrieferAtlas_37
+  - first:
+      213: -310517290217436
+    second: GrieferAtlas_38
+  - first:
+      213: -411434240666302330
+    second: GrieferAtlas_39
+  - first:
+      213: 2362552903542786780
+    second: GrieferAtlas_40
+  - first:
+      213: -2118200612058674867
+    second: GrieferAtlas_41
+  - first:
+      213: 2032672113551176634
+    second: GrieferAtlas_42
+  - first:
+      213: 1299054558891812596
+    second: GrieferAtlas_43
+  - first:
+      213: 6604134625839982818
+    second: GrieferAtlas_44
+  - first:
+      213: -7510009633346586232
+    second: GrieferAtlas_45
+  - first:
+      213: 5291910805219994884
+    second: GrieferAtlas_46
+  - first:
+      213: -3913330899341272845
+    second: GrieferAtlas_47
+  - first:
+      213: 1353694862237718168
+    second: GrieferAtlas_48
+  - first:
+      213: 8369791895132957191
+    second: GrieferAtlas_49
+  - first:
+      213: 7477889031834776065
+    second: GrieferAtlas_50
+  - first:
+      213: 1080527236918616185
+    second: GrieferAtlas_51
+  - first:
+      213: 3496505546601962215
+    second: GrieferAtlas_52
+  - first:
+      213: 567001020524922857
+    second: GrieferAtlas_53
+  - first:
+      213: 7142281072887250263
+    second: GrieferAtlas_54
+  - first:
+      213: 4511230282310966614
+    second: GrieferAtlas_55
+  - first:
+      213: -3116460707344889326
+    second: GrieferAtlas_56
+  - first:
+      213: -8368049528618626296
+    second: GrieferAtlas_57
+  - first:
+      213: -8286170794868737740
+    second: GrieferAtlas_58
+  - first:
+      213: -1613374136267182330
+    second: GrieferAtlas_59
+  - first:
+      213: -1294612260575752724
+    second: GrieferAtlas_60
+  - first:
+      213: -2197824788928735523
+    second: GrieferAtlas_61
+  - first:
+      213: -4603514866145339504
+    second: GrieferAtlas_62
+  - first:
+      213: -2530461441652616254
+    second: GrieferAtlas_63
+  - first:
+      213: -5620244793206958580
+    second: GrieferAtlas_64
+  - first:
+      213: -2407975719745312373
+    second: GrieferAtlas_65
+  - first:
+      213: 2792889392005182818
+    second: GrieferAtlas_66
+  - first:
+      213: -6180288580908192247
+    second: GrieferAtlas_67
+  - first:
+      213: -3083025935492489305
+    second: GrieferAtlas_68
+  - first:
+      213: 5991130366925443019
+    second: GrieferAtlas_69
+  - first:
+      213: 3823782963681953198
+    second: GrieferAtlas_70
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GrieferAtlas_0
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 896
+        width: 67
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09169bbc8c34119c0800000000000000
+      internalID: -3958308067791511152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_1
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 937
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: def077b84d0d31d40800000000000000
+      internalID: 5554012376769433581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 937
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b264023638dfe8320800000000000000
+      internalID: 2562263978765993515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_3
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 904
+        width: 53
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db7ccc1a7bf74250800000000000000
+      internalID: 5928983936344292306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_4
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 937
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a2a6f6a38682f070800000000000000
+      internalID: 8138715376611926691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_5
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 937
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ce524fc0927d2ae0800000000000000
+      internalID: -1572474728604344633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_6
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 928
+        width: 29
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4e482eb61eaf2640800000000000000
+      internalID: 5057452319263182412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_7
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 937
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84ef7aa4d4b636350800000000000000
+      internalID: 6008764307551551048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_8
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 937
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d18e7e596281aea0800000000000000
+      internalID: -5863261850791149096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_9
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 937
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd7d7a153785ed430800000000000000
+      internalID: 3809579587116455903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_10
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 937
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17507b2309e813430800000000000000
+      internalID: 3760943913808364913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_11
+      rect:
+        serializedVersion: 2
+        x: 406
+        y: 928
+        width: 29
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 833fcdc6889930ea0800000000000000
+      internalID: -5907709474958937288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_12
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 937
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c34c10386c5cd260800000000000000
+      internalID: 7123670313146794953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_13
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 924
+        width: 48
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a835053cf7bb37d00800000000000000
+      internalID: 969324502226850698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_14
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 937
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb3b3bb56eca006f0800000000000000
+      internalID: -720385834998320197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_15
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 937
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94d6b6dbf57b97680800000000000000
+      internalID: -8756766378617508535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_16
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 937
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b7720f9feed73680800000000000000
+      internalID: -8775300228161833039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_17
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 924
+        width: 46
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f32dec4bdbba93a60800000000000000
+      internalID: 7654337872963490367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_18
+      rect:
+        serializedVersion: 2
+        x: 822
+        y: 937
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9f7d4a4700436cd0800000000000000
+      internalID: -2566136962615509091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_19
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 812
+        width: 123
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4bc131eff4a731e0800000000000000
+      internalID: -2218122872554927281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_20
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 817
+        width: 109
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0504aff8a6607e920800000000000000
+      internalID: 3019389129927049296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_21
+      rect:
+        serializedVersion: 2
+        x: 301
+        y: 816
+        width: 164
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fea3aedcdeb0a6830800000000000000
+      internalID: 4065074729645128431
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_22
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 836
+        width: 108
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 098b15bfc237167d0800000000000000
+      internalID: -2926931645781919600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_23
+      rect:
+        serializedVersion: 2
+        x: 612
+        y: 880
+        width: 52
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b83ba55fc27260d60800000000000000
+      internalID: 7856009674042815371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_24
+      rect:
+        serializedVersion: 2
+        x: 677
+        y: 871
+        width: 22
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 102c7f7139a7af620800000000000000
+      internalID: 2808692089799819777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_25
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 820
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5fa184ad34fc43e0800000000000000
+      internalID: -2068009583279755425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_26
+      rect:
+        serializedVersion: 2
+        x: 612
+        y: 821
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86713bd42326be820800000000000000
+      internalID: 2948558349235591016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_27
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 785
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a76048b363a3af30800000000000000
+      internalID: 4585688494281615272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_28
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 782
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9e499ecbba9355a0800000000000000
+      internalID: -6533708502968742245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_29
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 785
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81f705265d2a232f0800000000000000
+      internalID: -994553530334281960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_30
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 782
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b1b4fec62d442720800000000000000
+      internalID: 2820464095717011896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_31
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 785
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ef17ba4e33cf1d10800000000000000
+      internalID: 2098610623686844386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_32
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 782
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 957ceda1f93e05570800000000000000
+      internalID: 8453506773064533849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_33
+      rect:
+        serializedVersion: 2
+        x: 902
+        y: 785
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 351cbb03fbb0e0d50800000000000000
+      internalID: 6705309810985517395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_34
+      rect:
+        serializedVersion: 2
+        x: 955
+        y: 782
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18fd59d88cfb06d40800000000000000
+      internalID: 5575667206774448001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_35
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 566
+        width: 194
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f5c02e7ea4b682a0800000000000000
+      internalID: -6735497531152611851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_36
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 524
+        width: 230
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6dfad233bb2c78020800000000000000
+      internalID: 2344056240342937558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_37
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 648
+        width: 109
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e2f72d4fbc15c680800000000000000
+      internalID: -8735544294256413979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_38
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 681
+        width: 15
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 420583f0695eefff0800000000000000
+      internalID: -310517290217436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_39
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 649
+        width: 85
+        height: 103
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68807acecba4a4af0800000000000000
+      internalID: -411434240666302330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_40
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 519
+        width: 221
+        height: 222
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cda4cb2395979c020800000000000000
+      internalID: 2362552903542786780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_41
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 519
+        width: 242
+        height: 242
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d494a3b14c3aa92e0800000000000000
+      internalID: -2118200612058674867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_42
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 529
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab37f098480853c10800000000000000
+      internalID: 2032672113551176634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_43
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 526
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f629961d3b270210800000000000000
+      internalID: 1299054558891812596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_44
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 388
+        width: 87
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e8ac06b37996ab50800000000000000
+      internalID: 6604134625839982818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_45
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 425
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8897d98370617c790800000000000000
+      internalID: -7510009633346586232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_46
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40d6030f6d4a07940800000000000000
+      internalID: 5291910805219994884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_47
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 425
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f81430e74e01b9c0800000000000000
+      internalID: -3913330899341272845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_48
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89653f51e4a49c210800000000000000
+      internalID: 1353694862237718168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_49
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 390
+        width: 86
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70ae7513269772470800000000000000
+      internalID: 8369791895132957191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_50
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 425
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1023d44747cc6c760800000000000000
+      internalID: 7477889031834776065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_51
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9702bae0ccdcefe00800000000000000
+      internalID: 1080527236918616185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_52
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 420
+        width: 41
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ea9464f445168030800000000000000
+      internalID: 3496505546601962215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_53
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e70caf8c646ed700800000000000000
+      internalID: 567001020524922857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_54
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 425
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75db07b5bca7e1360800000000000000
+      internalID: 7142281072887250263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_55
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 420
+        width: 39
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65d512d4a0c1b9e30800000000000000
+      internalID: 4511230282310966614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_56
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 425
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21ace369f7b10c4d0800000000000000
+      internalID: -3116460707344889326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_57
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 803dfcf1a47bedb80800000000000000
+      internalID: -8368049528618626296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_58
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 420
+        width: 41
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 439f1a7609b910d80800000000000000
+      internalID: -8286170794868737740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_59
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 425
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60fedf565c42c99e0800000000000000
+      internalID: -1613374136267182330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_60
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 425
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ced4486120d980ee0800000000000000
+      internalID: -1294612260575752724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_61
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 420
+        width: 39
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd6da51cff1cf71e0800000000000000
+      internalID: -2197824788928735523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_62
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 296
+        width: 215
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0975d25ae970d10c0800000000000000
+      internalID: -4603514866145339504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_63
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 315
+        width: 193
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c3197cc9bef1ecd0800000000000000
+      internalID: -2530461441652616254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_64
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 315
+        width: 193
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c06192e4321e002b0800000000000000
+      internalID: -5620244793206958580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_65
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 273
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b89a0d447d6259ed0800000000000000
+      internalID: -2407975719745312373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_66
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 270
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 265fc6bca1652c620800000000000000
+      internalID: 2792889392005182818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_67
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 273
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90e609db7443b3aa0800000000000000
+      internalID: -6180288580908192247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_68
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 270
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7af57a90f34e635d0800000000000000
+      internalID: -3083025935492489305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_69
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 273
+        width: 54
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcf85ab8355c42350800000000000000
+      internalID: 5991130366925443019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GrieferAtlas_70
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 270
+        width: 55
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea50470a85ec01530800000000000000
+      internalID: 3823782963681953198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GrieferAtlas_0: -3958308067791511152
+      GrieferAtlas_1: 5554012376769433581
+      GrieferAtlas_10: 3760943913808364913
+      GrieferAtlas_11: -5907709474958937288
+      GrieferAtlas_12: 7123670313146794953
+      GrieferAtlas_13: 969324502226850698
+      GrieferAtlas_14: -720385834998320197
+      GrieferAtlas_15: -8756766378617508535
+      GrieferAtlas_16: -8775300228161833039
+      GrieferAtlas_17: 7654337872963490367
+      GrieferAtlas_18: -2566136962615509091
+      GrieferAtlas_19: -2218122872554927281
+      GrieferAtlas_2: 2562263978765993515
+      GrieferAtlas_20: 3019389129927049296
+      GrieferAtlas_21: 4065074729645128431
+      GrieferAtlas_22: -2926931645781919600
+      GrieferAtlas_23: 7856009674042815371
+      GrieferAtlas_24: 2808692089799819777
+      GrieferAtlas_25: -2068009583279755425
+      GrieferAtlas_26: 2948558349235591016
+      GrieferAtlas_27: 4585688494281615272
+      GrieferAtlas_28: -6533708502968742245
+      GrieferAtlas_29: -994553530334281960
+      GrieferAtlas_3: 5928983936344292306
+      GrieferAtlas_30: 2820464095717011896
+      GrieferAtlas_31: 2098610623686844386
+      GrieferAtlas_32: 8453506773064533849
+      GrieferAtlas_33: 6705309810985517395
+      GrieferAtlas_34: 5575667206774448001
+      GrieferAtlas_35: -6735497531152611851
+      GrieferAtlas_36: 2344056240342937558
+      GrieferAtlas_37: -8735544294256413979
+      GrieferAtlas_38: -310517290217436
+      GrieferAtlas_39: -411434240666302330
+      GrieferAtlas_4: 8138715376611926691
+      GrieferAtlas_40: 2362552903542786780
+      GrieferAtlas_41: -2118200612058674867
+      GrieferAtlas_42: 2032672113551176634
+      GrieferAtlas_43: 1299054558891812596
+      GrieferAtlas_44: 6604134625839982818
+      GrieferAtlas_45: -7510009633346586232
+      GrieferAtlas_46: 5291910805219994884
+      GrieferAtlas_47: -3913330899341272845
+      GrieferAtlas_48: 1353694862237718168
+      GrieferAtlas_49: 8369791895132957191
+      GrieferAtlas_5: -1572474728604344633
+      GrieferAtlas_50: 7477889031834776065
+      GrieferAtlas_51: 1080527236918616185
+      GrieferAtlas_52: 3496505546601962215
+      GrieferAtlas_53: 567001020524922857
+      GrieferAtlas_54: 7142281072887250263
+      GrieferAtlas_55: 4511230282310966614
+      GrieferAtlas_56: -3116460707344889326
+      GrieferAtlas_57: -8368049528618626296
+      GrieferAtlas_58: -8286170794868737740
+      GrieferAtlas_59: -1613374136267182330
+      GrieferAtlas_6: 5057452319263182412
+      GrieferAtlas_60: -1294612260575752724
+      GrieferAtlas_61: -2197824788928735523
+      GrieferAtlas_62: -4603514866145339504
+      GrieferAtlas_63: -2530461441652616254
+      GrieferAtlas_64: -5620244793206958580
+      GrieferAtlas_65: -2407975719745312373
+      GrieferAtlas_66: 2792889392005182818
+      GrieferAtlas_67: -6180288580908192247
+      GrieferAtlas_68: -3083025935492489305
+      GrieferAtlas_69: 5991130366925443019
+      GrieferAtlas_7: 6008764307551551048
+      GrieferAtlas_70: 3823782963681953198
+      GrieferAtlas_8: -5863261850791149096
+      GrieferAtlas_9: 3809579587116455903
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

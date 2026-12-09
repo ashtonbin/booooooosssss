@@ -24,7 +24,9 @@ namespace Redline
         Material material;
         GameObject face;
         GameObject mist;
+        GameObject mistFront;
         Material mistMaterial;
+        Material mistFrontMaterial;
         AudioSource presence;
         public float Proximity { get; private set; }
         public float PresenceVolume => presence ? presence.volume : 0;
@@ -65,21 +67,23 @@ namespace Redline
         {
             animationDuration = 0;
             CurrentFrame = 0;
-            Texture2D atlas=useOriginalArtwork ? null : Resources.Load<Texture2D>("Joey");
-            joeyArtwork=atlas;
-            if(joeyArtwork)joeyAspect=(float)atlas.width/atlas.height;
-            else if(!useOriginalArtwork)atlas=Resources.Load<Texture2D>("A5EntityAtlas");
-            var timing=Resources.Load<TextAsset>("A5EntityTiming");
-            animatedGif=atlas&&timing&&!useOriginalArtwork&&!joeyArtwork;
+            string gifName = useOriginalArtwork ? "Griefer" : "A5Entity";
+            Texture2D atlas = useOriginalArtwork ? null : Resources.Load<Texture2D>("Joey");
+            joeyArtwork = atlas;
+            if (joeyArtwork) joeyAspect = (float)atlas.width / atlas.height;
+            else atlas = Resources.Load<Texture2D>(gifName + "Atlas");
+            var timing = joeyArtwork ? null : Resources.Load<TextAsset>(gifName + "Timing");
+            animatedGif = atlas && timing && !joeyArtwork;
             if(animatedGif)
             {
                 var lines=timing.text.Trim().Split('\n'); frameEnds=new float[lines.Length];
-                var bounds=Resources.Load<TextAsset>("A5EntityBounds").text.Trim().Split('\n');
-                frameBounds=new Vector4[lines.Length];
+                var bounds = useOriginalArtwork ? null : Resources.Load<TextAsset>("A5EntityBounds").text.Trim().Split('\n');
+                frameBounds = bounds == null ? null : new Vector4[lines.Length];
                 for(int i=0;i<lines.Length;i++)
                 {
                     animationDuration+=float.Parse(lines[i],System.Globalization.CultureInfo.InvariantCulture);
                     frameEnds[i]=animationDuration;
+                    if (bounds == null) continue;
                     var values=bounds[i].Split(',');
                     frameBounds[i]=new Vector4(float.Parse(values[0],System.Globalization.CultureInfo.InvariantCulture),
                         float.Parse(values[1],System.Globalization.CultureInfo.InvariantCulture),
@@ -93,19 +97,31 @@ namespace Redline
             if (material) Destroy(material);
             material=new Material(Resources.Load<Shader>(animatedGif||joeyArtwork?"A5Entity":"ChasingEntity")); material.mainTexture=atlas;
             if(joeyArtwork)material.SetFloat("_Columns",1);
+            if (animatedGif && useOriginalArtwork) material.SetFloat("_Columns", 4);
             face.GetComponent<MeshRenderer>().sharedMaterial = material;
             if (useOriginalArtwork && !mist)
             {
-                mist = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                mist.name = "Griefer red mist";
-                mist.transform.SetParent(transform, false);
-                Destroy(mist.GetComponent<Collider>());
-                mistMaterial = new Material(Resources.Load<Shader>("EntityMist"));
-                var renderer = mist.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = mistMaterial;
-                renderer.sortingOrder = 24;
+                var shader = Resources.Load<Shader>("EntityMist");
+                mistMaterial = new Material(shader);
+                mistFrontMaterial = new Material(shader);
+                mistFrontMaterial.SetFloat("_Foreground", 1);
+                mist = CreateGasLayer("Griefer gas", mistMaterial, 24);
+                mistFront = CreateGasLayer("Griefer foreground tendrils", mistFrontMaterial, 26);
             }
             if (mist) mist.SetActive(false);
+            if (mistFront) mistFront.SetActive(false);
+        }
+
+        GameObject CreateGasLayer(string layerName, Material gasMaterial, int sortingOrder)
+        {
+            var layer = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            layer.name = layerName;
+            layer.transform.SetParent(transform, false);
+            Destroy(layer.GetComponent<Collider>());
+            var renderer = layer.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = gasMaterial;
+            renderer.sortingOrder = sortingOrder;
+            return layer;
         }
         void LateUpdate()
         {
@@ -113,6 +129,7 @@ namespace Redline
             bool visible=game.IsRally&&game.Started&&game.Rally.HasStarted&&game.Rally.State!=RallyStage.StageState.Finished;
             face.SetActive(visible);
             if (mist) mist.SetActive(visible && useOriginalArtwork);
+            if (mistFront) mistFront.SetActive(visible && useOriginalArtwork);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
             float level=visible&&!game.Paused&&game.Rally.State==RallyStage.StageState.Racing ? .11f+.21f*Proximity*Proximity : 0;
             if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
@@ -122,12 +139,13 @@ namespace Redline
             WorldPosition=road.point+road.tangent*Mathf.Min(0,distance);
             if(animatedGif)
             {
-                float playhead=Mathf.Repeat(Time.time,animationDuration);
+                float clock = useOriginalArtwork ? game.Rally.Elapsed : Time.time;
+                float playhead=Mathf.Repeat(clock,animationDuration);
                 CurrentFrame=System.Array.BinarySearch(frameEnds,playhead);
                 if(CurrentFrame<0)CurrentFrame=~CurrentFrame;
                 CurrentFrame=Mathf.Min(CurrentFrame,frameEnds.Length-1);
                 material.SetFloat("_Frame",CurrentFrame);
-                material.SetVector("_ContentRect",frameBounds[CurrentFrame]);
+                if (frameBounds != null) material.SetVector("_ContentRect",frameBounds[CurrentFrame]);
             }
             else if(!joeyArtwork)
             {
@@ -140,15 +158,23 @@ namespace Redline
             }
             if (useOriginalArtwork)
             {
-                int poseIndex = Mathf.FloorToInt(game.Rally.Elapsed * 14) % GrieferPoses.Length;
+                float animationStep = game.Rally.Elapsed * 14;
+                int poseIndex = Mathf.FloorToInt(animationStep) % GrieferPoses.Length;
                 var pose = GrieferPoses[poseIndex];
                 Vector2 snappedPosition = WorldPosition + pose.offset;
                 face.transform.position = new Vector3(snappedPosition.x, snappedPosition.y, -.30f);
                 face.transform.localScale = new Vector3(17 * pose.scale, 17 * pose.scale, 1);
                 face.transform.rotation = Quaternion.Euler(0, 0, pose.angle);
-                mist.transform.position = new Vector3(snappedPosition.x, snappedPosition.y, -.28f);
-                mist.transform.localScale = new Vector3(44 * pose.scale, 44 * pose.scale, 1);
+                float burst = Mathf.Exp(-3 * (animationStep - Mathf.Floor(animationStep)));
+                float cloudSize = 40 * pose.scale + 5 * burst;
+                mist.transform.position = new Vector3(WorldPosition.x, WorldPosition.y, -.28f);
+                mist.transform.localScale = new Vector3(cloudSize, cloudSize, 1);
+                mistFront.transform.position = new Vector3(snappedPosition.x, snappedPosition.y, -.32f);
+                mistFront.transform.localScale = new Vector3(28 * pose.scale, 28 * pose.scale, 1);
                 mistMaterial.SetFloat("_Clock", game.Rally.Elapsed);
+                mistMaterial.SetFloat("_Burst", burst);
+                mistFrontMaterial.SetFloat("_Clock", game.Rally.Elapsed);
+                mistFrontMaterial.SetFloat("_Burst", burst);
             }
             else
             {
@@ -170,7 +196,9 @@ namespace Redline
             if (material) Destroy(material);
             if (face) Destroy(face);
             if (mistMaterial) Destroy(mistMaterial);
+            if (mistFrontMaterial) Destroy(mistFrontMaterial);
             if (mist) Destroy(mist);
+            if (mistFront) Destroy(mistFront);
         }
     }
 }
