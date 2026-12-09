@@ -25,6 +25,29 @@ namespace Redline
         public void Initialize(RedlineBootstrap owner)
         {
             game=owner;
+            face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
+            face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
+            var renderer=face.GetComponent<MeshRenderer>(); renderer.sortingOrder=25;
+            presence=gameObject.AddComponent<AudioSource>();presence.clip=Resources.Load<AudioClip>("EntityAudio/Presence");
+            presence.loop=true;presence.spatialBlend=0;presence.volume=0;presence.playOnAwake=false;presence.Play();
+            useOriginalArtwork = PlayerPrefs.GetInt("OriginalChaser", useOriginalArtwork ? 1 : 0) == 1;
+            LoadArtwork();
+        }
+        public bool UsesOriginalArtwork => useOriginalArtwork;
+
+        public void SelectOriginalArtwork(bool original)
+        {
+            if (useOriginalArtwork == original) return;
+            useOriginalArtwork = original;
+            PlayerPrefs.SetInt("OriginalChaser", original ? 1 : 0);
+            PlayerPrefs.Save();
+            LoadArtwork();
+        }
+
+        void LoadArtwork()
+        {
+            animationDuration = 0;
+            CurrentFrame = 0;
             Texture2D atlas=useOriginalArtwork ? null : Resources.Load<Texture2D>("Joey");
             joeyArtwork=atlas;
             if(joeyArtwork)joeyAspect=(float)atlas.width/atlas.height;
@@ -50,17 +73,14 @@ namespace Redline
             else if(!joeyArtwork)atlas=Resources.Load<Texture2D>("ChasingEntityAtlas");
             ArtworkLoaded=atlas;
             if(!atlas) { Debug.LogError("Chasing entity atlas is missing."); return; }
+            if (material) Destroy(material);
             material=new Material(Resources.Load<Shader>(animatedGif||joeyArtwork?"A5Entity":"ChasingEntity")); material.mainTexture=atlas;
             if(joeyArtwork)material.SetFloat("_Columns",1);
-            face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
-            face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
-            var renderer=face.GetComponent<MeshRenderer>(); renderer.sharedMaterial=material; renderer.sortingOrder=25;
-            presence=gameObject.AddComponent<AudioSource>();presence.clip=Resources.Load<AudioClip>("EntityAudio/Presence");
-            presence.loop=true;presence.spatialBlend=0;presence.volume=0;presence.playOnAwake=false;presence.Play();
+            face.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
         void LateUpdate()
         {
-            if(!face || !game.Rally) return;
+            if(!face || !material || !game.Rally) return;
             bool visible=game.IsRally&&game.Started&&game.Rally.HasStarted&&game.Rally.State!=RallyStage.StageState.Finished;
             face.SetActive(visible);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;

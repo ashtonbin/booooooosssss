@@ -14,9 +14,12 @@ namespace Redline
         public bool ShowingDifficulty { get; private set; }
         public bool VehicleImageLoaded => vehicle != null;
 
-        readonly string[] choices = { "Start", "Vehicles", "Quit" };
+        readonly string[] choices = { "Start", "Vehicles", "Config", "Quit" };
         readonly string[] stages = { "Main game", "Placeholder", "Back" };
+        readonly string[] chasers = { "Joey", "Original red monster", "Back" };
+        bool showingConfig;
         int selected;
+        string[] ActiveChoices => showingConfig ? chasers : ShowingStages ? stages : choices;
         Texture2D white, clear, vehicle;
         GUIStyle label, button;
         Font font;
@@ -63,11 +66,11 @@ namespace Redline
                 }
                 else
                 {
-                    if (ShowingStages && keys.escapeKey.wasPressedThisFrame) { ShowHome(); return; }
+                    if ((ShowingStages || showingConfig) && keys.escapeKey.wasPressedThisFrame) { ShowHome(); return; }
                     if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame)
-                        selected = (selected + choices.Length - 1) % choices.Length;
+                        selected = (selected + ActiveChoices.Length - 1) % ActiveChoices.Length;
                     if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame)
-                        selected = (selected + 1) % choices.Length;
+                        selected = (selected + 1) % ActiveChoices.Length;
                     if (keys.enterKey.wasPressedThisFrame) ActivateSelected();
                 }
             }
@@ -86,8 +89,9 @@ namespace Redline
                 }
                 else
                 {
-                    if (pad.dpad.up.wasPressedThisFrame) selected = (selected + choices.Length - 1) % choices.Length;
-                    if (pad.dpad.down.wasPressedThisFrame) selected = (selected + 1) % choices.Length;
+                    if (showingConfig && pad.buttonEast.wasPressedThisFrame) { ShowHome(); return; }
+                    if (pad.dpad.up.wasPressedThisFrame) selected = (selected + ActiveChoices.Length - 1) % ActiveChoices.Length;
+                    if (pad.dpad.down.wasPressedThisFrame) selected = (selected + 1) % ActiveChoices.Length;
                     if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) ActivateSelected();
                 }
             }
@@ -96,6 +100,13 @@ namespace Redline
 
         void ActivateSelected()
         {
+            if (showingConfig)
+            {
+                if (selected < 2)
+                    Game.GetComponent<RoadEntity>().SelectOriginalArtwork(selected == 1);
+                ShowHome();
+                return;
+            }
             if (ShowingStages)
             {
                 if (selected == 0) StartRace();
@@ -107,7 +118,8 @@ namespace Redline
             {
                 case 0: ShowingStages = true; selected = 0; break;
                 case 1: OpenVehicles(); break;
-                case 2: QuitGame(); break;
+                case 2: showingConfig = true; selected = Game.GetComponent<RoadEntity>().UsesOriginalArtwork ? 1 : 0; break;
+                case 3: QuitGame(); break;
             }
         }
 
@@ -118,7 +130,7 @@ namespace Redline
             selected = 1;
         }
 
-        public void ShowHome() { ShowingDifficulty = ShowingVehicles = ShowingStages = false; selected = 0; }
+        public void ShowHome() { showingConfig = ShowingDifficulty = ShowingVehicles = ShowingStages = false; selected = 0; }
 
         public void StartRace()
         {
@@ -181,8 +193,8 @@ namespace Redline
             else if (ShowingVehicles) DrawVehicles();
             else
             {
-                for (int i = 0; i < choices.Length; i++)
-                    if (PlainButton(new Rect(655, 340 + i * 76, 290, 56), ShowingStages ? stages[i] : choices[i], selected == i))
+                for (int i = 0; i < ActiveChoices.Length; i++)
+                    if (PlainButton(new Rect(655, 340 + i * 76, 290, 56), ActiveChoices[i], selected == i))
                     {
                         selected = i;
                         ActivateSelected();
