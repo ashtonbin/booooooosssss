@@ -19,6 +19,7 @@ namespace Redline
         static readonly int NightId = Shader.PropertyToID("_RallyNight");
         static readonly int HeadlightId = Shader.PropertyToID("_RallyHeadlightPose");
         static readonly int FogId = Shader.PropertyToID("_RallyFog");
+        static readonly int GrieferId = Shader.PropertyToID("_GrieferNight");
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
@@ -97,6 +98,8 @@ namespace Redline
         {
             IsEnabled = value;
             Shader.SetGlobalFloat(NightId, value ? 1 : 0);
+            bool griefer = value && game.Track.IsGriefer;
+            Shader.SetGlobalFloat(GrieferId, griefer ? 1 : 0);
             if (lamps) lamps.SetActive(value);
             if (carRenderers != null)
                 for (int i = 0; i < carRenderers.Length; i++)
@@ -104,7 +107,8 @@ namespace Redline
                         ? (carRenderers[i] == game.Car.Visual.Body ? bodyMaterial : lampMaterial)
                         : originalCarMaterials[i];
             if (game && game.View)
-                game.View.backgroundColor = value ? new Color(.045f, .059f, .075f) : new Color(.19f, .24f, .16f);
+                game.View.backgroundColor = griefer ? new Color(.085f, .022f, .029f)
+                    : value ? new Color(.045f, .059f, .075f) : new Color(.19f, .24f, .16f);
             if (!value) Shader.SetGlobalVector(FogId, Vector4.zero);
         }
 
@@ -158,6 +162,7 @@ namespace Redline
         void OnDestroy()
         {
             Shader.SetGlobalFloat(NightId, 0);
+            Shader.SetGlobalFloat(GrieferId, 0);
             Shader.SetGlobalVector(FogId, Vector4.zero);
             if (lamps) Destroy(lamps);
             if (bodyMaterial) Destroy(bodyMaterial);

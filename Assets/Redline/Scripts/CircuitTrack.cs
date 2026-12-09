@@ -13,6 +13,7 @@ namespace Redline
         public Vector2 StartPosition { get; private set; }
         public float StartHeadingDegrees { get; private set; }
         public bool IsRally { get; private set; }
+        public bool IsGriefer { get; private set; }
 
         public struct Surface
         {
@@ -72,16 +73,17 @@ namespace Redline
             BuildMeshes(min, max, startTangent);
         }
 
-        public void BuildRally()
+        public void BuildRally(bool griefer = false)
         {
             if (built) return;
             built = true;
             IsRally = true;
-            roadHalfWidth = 7f;
-            sidewalkWidth = 1f;
+            IsGriefer = griefer;
+            roadHalfWidth = griefer ? 6 : 7f;
+            sidewalkWidth = griefer ? .55f : 1f;
             // Alternating technical sections, short straights, S bends and four
             // return hairpins. Separate road legs never cross or overlap.
-            Vector2[] knots = {
+            Vector2[] knots = griefer ? GrieferKnots : new Vector2[] {
                 new Vector2(-120,-150), new Vector2(-60,-150), new Vector2(-20,-120), new Vector2(20,-120),
                 new Vector2(60,-155), new Vector2(105,-155), new Vector2(125,-115), new Vector2(125,-75),
                 new Vector2(170,-55), new Vector2(210,-90), new Vector2(250,-90), new Vector2(280,-50),
@@ -129,7 +131,29 @@ namespace Redline
                 }
             }
             Points[Points.Length - 1] = knots[knots.Length - 1];
-            // Keep half of the technical route, with a clean final approach to shelter.
+            if (!griefer) ShortenOriginalRally();
+            FinishOpenRoad();
+        }
+
+        static readonly Vector2[] GrieferKnots =
+        {
+            new Vector2(0, 0), new Vector2(65, 0), new Vector2(111, -25),
+            new Vector2(158, -25), new Vector2(194, 9), new Vector2(229, 9),
+            new Vector2(266, -31), new Vector2(306, -39), new Vector2(346, -15),
+            new Vector2(389, -21), new Vector2(427, -53), new Vector2(472, -54),
+            new Vector2(496, -35), new Vector2(498, -9), new Vector2(474, 10),
+            new Vector2(414, 22), new Vector2(377, 61), new Vector2(335, 65),
+            new Vector2(295, 37), new Vector2(247, 53), new Vector2(209, 96),
+            new Vector2(166, 97), new Vector2(126, 69), new Vector2(81, 77),
+            new Vector2(54, 108), new Vector2(56, 139), new Vector2(83, 159),
+            new Vector2(146, 154), new Vector2(188, 180), new Vector2(226, 179),
+            new Vector2(268, 142), new Vector2(312, 146), new Vector2(351, 182),
+            new Vector2(401, 182), new Vector2(440, 150), new Vector2(489, 151),
+            new Vector2(523, 184), new Vector2(580, 200), new Vector2(677, 227)
+        };
+
+        void ShortenOriginalRally()
+        {
             float originalLength = 0;
             for (int i=1;i<Points.Length;i++) originalLength += Vector2.Distance(Points[i-1],Points[i]);
             float cut = originalLength*.5f-80;
@@ -149,8 +173,14 @@ namespace Redline
                 }
                 shortened.Add(Points[i]); travelled+=segment;
             }
-            Points = shortened.ToArray(); cumulative = new float[Points.Length+1];
-            min = new Vector2(float.MaxValue,float.MaxValue); max = new Vector2(float.MinValue,float.MinValue);
+            Points = shortened.ToArray();
+        }
+
+        void FinishOpenRoad()
+        {
+            cumulative = new float[Points.Length+1];
+            Vector2 min = new Vector2(float.MaxValue,float.MaxValue);
+            Vector2 max = new Vector2(float.MinValue,float.MinValue);
             foreach(Vector2 point in Points) { min=Vector2.Min(min,point); max=Vector2.Max(max,point); }
             min = Vector2.Min(min, Points[Points.Length - 1]);
             max = Vector2.Max(max, Points[Points.Length - 1]);

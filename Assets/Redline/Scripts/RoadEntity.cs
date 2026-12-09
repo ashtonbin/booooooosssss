@@ -35,6 +35,7 @@ namespace Redline
         public int CurrentFrame { get; private set; }
         [SerializeField, Tooltip("Use Griefer, the original three-face monster.")]
         bool useOriginalArtwork;
+        bool originalSelected;
         bool animatedGif;
         bool joeyArtwork;
         float joeyAspect=1;
@@ -47,20 +48,33 @@ namespace Redline
             face=GameObject.CreatePrimitive(PrimitiveType.Quad); face.name="Road-following entity";
             face.transform.SetParent(transform,false); Destroy(face.GetComponent<Collider>());
             var renderer=face.GetComponent<MeshRenderer>(); renderer.sortingOrder=25;
-            presence=gameObject.AddComponent<AudioSource>();presence.clip=Resources.Load<AudioClip>("EntityAudio/Presence");
-            presence.loop=true;presence.spatialBlend=0;presence.volume=0;presence.playOnAwake=false;presence.Play();
-            useOriginalArtwork = PlayerPrefs.GetInt("OriginalChaser", useOriginalArtwork ? 1 : 0) == 1;
-            LoadArtwork();
+            presence=gameObject.AddComponent<AudioSource>();
+            presence.loop=true;presence.spatialBlend=0;presence.volume=0;presence.playOnAwake=false;
+            originalSelected = PlayerPrefs.GetInt("OriginalChaser", useOriginalArtwork ? 1 : 0) == 1;
+            RefreshArtwork();
         }
-        public bool UsesOriginalArtwork => useOriginalArtwork;
+        public bool UsesOriginalArtwork => originalSelected;
+        public bool IsGrieferActive => useOriginalArtwork;
 
         public void SelectOriginalArtwork(bool original)
         {
-            if (useOriginalArtwork == original) return;
-            useOriginalArtwork = original;
+            if (originalSelected == original) return;
+            originalSelected = original;
             PlayerPrefs.SetInt("OriginalChaser", original ? 1 : 0);
             PlayerPrefs.Save();
+            RefreshArtwork();
+        }
+
+        public void RefreshArtwork()
+        {
+            bool griefer = game.Track.IsGriefer || originalSelected;
+            if (material && griefer == useOriginalArtwork) return;
+            useOriginalArtwork = griefer;
             LoadArtwork();
+            presence.Stop();
+            presence.clip = Resources.Load<AudioClip>(griefer ? "EntityAudio/GrieferPresence" : "EntityAudio/Presence");
+            presence.volume = 0;
+            if (presence.clip) presence.Play();
         }
 
         void LoadArtwork()
@@ -131,7 +145,9 @@ namespace Redline
             if (mist) mist.SetActive(visible && useOriginalArtwork);
             if (mistFront) mistFront.SetActive(visible && useOriginalArtwork);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
-            float level=visible&&!game.Paused&&game.Rally.State==RallyStage.StageState.Racing ? .11f+.21f*Proximity*Proximity : 0;
+            float pressure = Proximity * Proximity;
+            float level = useOriginalArtwork ? .15f + .37f * pressure : .11f + .21f * pressure;
+            if (!visible || game.Paused || game.Rally.State != RallyStage.StageState.Racing) level = 0;
             if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
             if(!visible)return;
             float distance=game.Rally.FogDistance;

@@ -22,7 +22,8 @@ namespace Redline
         public float NoteDistance { get; private set; }
         public bool RestrictedActive { get; private set; }
         public float RestrictedSecondsRemaining { get; private set; } = 10;
-        public float RestrictionThreshold => game && game.Track ? game.Track.roadHalfWidth + 12 : 19;
+        float ReturnTime => game.Track.IsGriefer ? 5 : 10;
+        public float RestrictionThreshold => game && game.Track ? game.Track.roadHalfWidth + (game.Track.IsGriefer ? 6 : 12) : 19;
         public bool HazardWarningActive { get; private set; }
         public string HazardWarningText { get; private set; } = "";
         public float HazardWarningDistance { get; private set; }
@@ -55,9 +56,9 @@ namespace Redline
         {
             State = StageState.WaitingForThrottle; Elapsed = ProgressDistance = finishHold = fade = 0;
             routeDistance = game.Track.GetNearest(game.Car.transform.position).progress * game.Track.Length;
-            FogDistance = -90; CurrentNote = "STRAIGHT";
+            FogDistance = game.Track.IsGriefer ? -76 : -90; CurrentNote = "STRAIGHT";
             RestrictedActive = HazardWarningActive = false;
-            RestrictedSecondsRemaining = 10; warningIndex = -1; warningFlash = roadClearUntil = 0;
+            RestrictedSecondsRemaining = ReturnTime; warningIndex = -1; warningFlash = roadClearUntil = 0;
             game.Car.Visual.gameObject.SetActive(true);
             CrashBurst.ClearAll();
             game.Car.HoldForThrottle = game.IsRally;
@@ -65,7 +66,7 @@ namespace Redline
             UpdateNote();
         }
 
-        public void Restart() { game.StartRally(); }
+        public void Restart() { game.StartRally(game.Track.IsGriefer); }
         public void ReturnToMenu() { game.ReturnToMenu(); }
         public void RecoverCar()
         {
@@ -75,7 +76,7 @@ namespace Redline
             game.Car.Teleport(safe.point,Mathf.Atan2(safe.tangent.y,safe.tangent.x)*Mathf.Rad2Deg-90);
             game.Car.HoldForThrottle = State == StageState.WaitingForThrottle;
             game.View.transform.position = game.Car.RenderPosition + new Vector3(0,0,-10);
-            RestrictedActive = false; RestrictedSecondsRemaining = 10;
+            RestrictedActive = false; RestrictedSecondsRemaining = ReturnTime;
         }
 
         void FixedUpdate()
@@ -92,19 +93,23 @@ namespace Redline
                 Elapsed += dt;
                 if(game.Car.LastHazardImpact>0)
                 {
-                    CrashBurst.Create(game.Car.RenderPosition);State=StageState.Crashed;
-                    crashTime=Time.unscaledTime;
-                    game.Car.Visual.gameObject.SetActive(false);game.Car.Running=false;game.Car.Engine.SetPaused(true);return;
+                    Crash();
+                    return;
                 }
                 var surface = game.Track.GetNearest(game.Car.transform.position);
                 if (surface.distance > RestrictionThreshold) RestrictedActive = true;
                 else if (surface.distance <= game.Track.roadHalfWidth + game.Track.sidewalkWidth)
-                { RestrictedActive = false; RestrictedSecondsRemaining = 10; }
+                { RestrictedActive = false; RestrictedSecondsRemaining = ReturnTime; }
                 if (RestrictedActive)
                 {
                     RestrictedSecondsRemaining = Mathf.Max(0,RestrictedSecondsRemaining - dt);
                     if (RestrictedSecondsRemaining <= 0)
                     {
+                        if (game.Track.IsGriefer)
+                        {
+                            Crash();
+                            return;
+                        }
                         RecoverCar();
                         surface = game.Track.GetNearest(game.Car.transform.position);
                     }
@@ -116,6 +121,8 @@ namespace Redline
                     ProgressDistance = Mathf.Max(ProgressDistance, distance);
                 }
                 float fogSpeed = 2f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
+                if (game.Track.IsGriefer)
+                    fogSpeed = 12.5f + Mathf.Clamp((FogGap - 24) * .30f, 0, 16);
                 FogDistance += fogSpeed * dt;
                 game.Atmosphere.SetFog(FogDistance, true);
                 UpdateNote();
@@ -143,6 +150,16 @@ namespace Redline
                     }
                 }
             }
+        }
+
+        void Crash()
+        {
+            CrashBurst.Create(game.Car.RenderPosition);
+            State = StageState.Crashed;
+            crashTime = Time.unscaledTime;
+            game.Car.Visual.gameObject.SetActive(false);
+            game.Car.Running = false;
+            game.Car.Engine.SetPaused(true);
         }
 
         void Update()
@@ -273,7 +290,9 @@ namespace Redline
                 GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel); GUI.color=Color.white;
                 if(State!=StageState.Finished && laughingEmoji)
                     GUI.DrawTexture(new Rect(720,145,160,160),laughingEmoji,ScaleMode.ScaleToFit,true);
-                GUI.Label(new Rect(400,320,800,56),State == StageState.Finished ? "STAGE COMPLETE" : State==StageState.Crashed?"YOU CRASHED":game.GetComponent<RoadEntity>().UsesOriginalArtwork?"IT CAUGHT YOU":"JOEY CAUGHT YOU",text);
+                string result = State == StageState.Finished ? "STAGE COMPLETE" : State == StageState.Crashed ? "YOU CRASHED"
+                    : game.Track.IsGriefer ? "GRIEFER CAUGHT YOU" : game.GetComponent<RoadEntity>().IsGrieferActive ? "IT CAUGHT YOU" : "JOEY CAUGHT YOU";
+                GUI.Label(new Rect(400,320,800,56), result, text);
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
                 if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
@@ -310,7 +329,7 @@ namespace Redline
             Type(new Rect(550,225,500,39),"RESTRICTED ZONE",34,red,true);
             Type(new Rect(550,266,500,32),"RETURN TO THE ROAD",25,Color.white,true);
             Type(new Rect(550,299,500,81),Mathf.CeilToInt(RestrictedSecondsRemaining).ToString(),74,red,true);
-            Type(new Rect(550,380,500,24),"Automatic recovery when the countdown expires",17,new Color(.94f,.78f,.78f),false);
+            Type(new Rect(550,380,500,24),game.Track.IsGriefer ? "RETURN BEFORE ZERO" : "Automatic recovery when the countdown expires",17,new Color(.94f,.78f,.78f),false);
             float edgeAlpha=.025f+.045f*pulse;
             Fill(new Rect(0,0,12,900),new Color(1,0,0,edgeAlpha*4));
             Fill(new Rect(1588,0,12,900),new Color(1,0,0,edgeAlpha*4));

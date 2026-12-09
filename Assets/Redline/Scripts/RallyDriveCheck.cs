@@ -28,14 +28,17 @@ namespace Redline
         StreamWriter telemetry;
         float telemetryClock;
         double loadedRpmSum;
+        bool griefer;
+        bool capturedChase;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Launch()
         {
             var args = Environment.GetCommandLineArgs();
-            for (int i=0;i<args.Length-1;i++) if (args[i]=="--rally-drive-check")
+            for (int i=0;i<args.Length-1;i++) if (args[i]=="--rally-drive-check" || args[i]=="--griefer-drive-check")
             {
                 var check = new GameObject("Opt-in complete rally driving check").AddComponent<RallyDriveCheck>();
+                check.griefer = args[i] == "--griefer-drive-check";
                 check.directory=Path.GetFullPath(args[i+1]); Directory.CreateDirectory(check.directory);
                 check.began=Time.realtimeSinceStartup; Application.runInBackground=true; return;
             }
@@ -43,7 +46,8 @@ namespace Redline
 
         void Start()
         {
-            game=FindFirstObjectByType<RedlineBootstrap>(); game.Menu.StartRace();
+            game=FindFirstObjectByType<RedlineBootstrap>();
+            if (griefer) game.Menu.StartGriefer(); else game.Menu.StartRace();
             game.Menu.ContinueRally();
             game.Car.ExternalInput=true; Time.timeScale=3;
             telemetry=new StreamWriter(Path.Combine(directory,"engine-drive-telemetry.csv"));
@@ -118,12 +122,17 @@ namespace Redline
 
         void Update()
         {
+            if (griefer && !capturedChase && game && game.Rally.Elapsed > 3 && game.Rally.FogGap < 31)
+            {
+                capturedChase = true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "griefer-chase.png"));
+            }
             if (!finished && Time.realtimeSinceStartup-began>190) Finish(false,"Full route driving exceeded the deadline.");
         }
         void Finish(bool passed,string error)
         {
             if (finished) return; finished=true; Time.timeScale=1;
-            if (passed && (report.drivenTime<90 || report.loadedSamples<100))
+            if (passed && !griefer && (report.drivenTime<90 || report.loadedSamples<100))
             { passed=false; error="The drive did not contain enough sustained loaded engine samples."; }
             if(game && game.Car && game.Track)
             {

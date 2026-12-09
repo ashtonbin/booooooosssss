@@ -23,6 +23,7 @@ Shader "Redline/Unlit"
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; float2 world : TEXCOORD1; };
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float _RallyNight;
+            float _GrieferNight;
             float4 _RallyHeadlightPose;
             float4 _RallyFog;
             CBUFFER_START(UnityPerMaterial)
@@ -59,6 +60,20 @@ Shader "Redline/Unlit"
                 if (_RallyNight > .5)
                 {
                     float light = saturate((Headlight(input.world, -.72) + Headlight(input.world, .72)) * .52);
+                    if (_GrieferNight > .5)
+                    {
+                        float shade = dot(color.rgb, half3(.25, .65, .10));
+                        float bands = .5 + .5 * sin(input.world.x * .052 + input.world.y * .035 + _RallyFog.w * .42
+                            + sin(input.world.y * .069 - _RallyFog.w * .19));
+                        half3 ambient = half3(.31, .105, .125) * (.66 + .34 * bands);
+                        half3 ground = shade * (ambient + half3(.72, .62, .54) * light);
+                        float pursuit = 1 - smoothstep(12, 61, distance(input.world, _RallyFog.xy));
+                        ground += shade * half3(.20, .014, .019) * pursuit;
+                        float2 screen = input.positionCS.xy / _ScaledScreenParams.xy * 2 - 1;
+                        ground *= 1 - .46 * smoothstep(.24, 1.25, length(screen));
+                        color.rgb = lerp(ground, color.rgb, _NightEmission);
+                        return color;
+                    }
                     half3 ambient = half3(.23, .28, .37);
                     half3 lighting = max(ambient, _NightEmission.xxx) + half3(.72, .69, .54) * light;
                     color.rgb *= lighting;

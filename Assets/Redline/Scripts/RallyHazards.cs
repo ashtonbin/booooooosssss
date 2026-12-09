@@ -45,12 +45,14 @@ namespace Redline
             // Spacing follows the route length. Alternating intrusions make the
             // driver change line rather than cruise past tiny shoulder props.
             int[] kinds = { 0, 1, 2, 0, 2, 1 };
-            for (int i = 0; i < 24; i++)
+            int count = track.IsGriefer ? 20 : 24;
+            for (int i = 0; i < count; i++)
             {
                 int kind = kinds[i % kinds.Length];
                 float side = (i & 1) == 0 ? 1 : -1;
                 float lateral = side * (kind == 0 ? 1.5f : kind == 1 ? 1.55f : 1.7f);
-                Add(track.Length * (.035f + i * .039f), lateral, kind);
+                float fraction = track.IsGriefer ? .045f + i * .045f + (i % 4 == 2 ? .013f : 0) : .035f + i * .039f;
+                Add(track.Length * fraction, lateral, kind);
             }
             HazardPositions = new Vector2[hazards.Count];
             HazardDistances = new float[hazards.Count]; HazardLabels = new string[hazards.Count];
@@ -64,6 +66,27 @@ namespace Redline
                     "MUD ON ROAD" : "FENCE ON ROAD") + " / KEEP " + escape;
             }
             BuildTunnel();
+            if (track.IsGriefer) BuildRoadMarkers();
+        }
+
+        void BuildRoadMarkers()
+        {
+            var markerLight = new Material(material);
+            markerLight.SetFloat("_NightEmission", 1);
+            owned.Add(markerLight);
+            foreach (float progress in new[] { .145f, .28f, .43f, .56f, .71f, .86f })
+            {
+                var road = track.GetAtDistance(track.Length * progress);
+                Vector2 right = new Vector2(road.tangent.y, -road.tangent.x);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 position = road.point + right * (track.roadHalfWidth + .35f) * side;
+                    Draw("Red road flare spill", glow, position, road.tangent, new Vector2(16, 23),
+                        new Color(.79f, .016f, .027f, .48f), 4);
+                    Draw("Red road flare", glow, position, road.tangent, new Vector2(.85f, 2.2f),
+                        new Color(1, .1f, .08f, .95f), 6).sharedMaterial = markerLight;
+                }
+            }
         }
 
         void Add(float distance, float lateral, int kind)
@@ -135,7 +158,7 @@ namespace Redline
             Draw("Tunnel portal lintel", slab, entry.point + f * 8.6f, f, new Vector2(halfWidth * 2 + 5, 2.4f), new Color(.47f,.48f,.45f), 21);
         }
 
-        void Draw(string title, Sprite sprite, Vector2 position, Vector2 forward, Vector2 size, Color tint, int order, bool emissive = false)
+        SpriteRenderer Draw(string title, Sprite sprite, Vector2 position, Vector2 forward, Vector2 size, Color tint, int order, bool emissive = false)
         {
             var child = new GameObject(title); child.transform.SetParent(transform, false);
             child.transform.position = new Vector3(position.x, position.y, -order * .01f);
@@ -148,6 +171,7 @@ namespace Redline
                 var lamp = new Material(material); lamp.SetFloat("_NightEmission", 1); owned.Add(lamp);
                 renderer.sharedMaterial = lamp;
             }
+            return renderer;
         }
 
         Sprite MakeSprite(int kind)

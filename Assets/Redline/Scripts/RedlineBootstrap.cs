@@ -112,23 +112,25 @@ namespace Redline
             ShowNotice("CIRCUIT OPEN", 2);
         }
 
-        public void StartRally() { SelectTrack(true); StartEngine(); }
+        public void StartRally(bool griefer = false) { SelectTrack(true, griefer); StartEngine(); }
         public void StartCircuit() { SelectTrack(false); StartEngine(); }
 
-        void SelectTrack(bool rally)
+        void SelectTrack(bool rally, bool griefer = false)
         {
-            if (Track.IsRally != rally)
+            if (Track.IsRally != rally || Track.IsGriefer != griefer)
             {
                 var old = Track;
                 old.gameObject.SetActive(false);
-                Track = new GameObject(rally ? "Night rally road" : "Blacktop circuit").AddComponent<CircuitTrack>();
+                string trackName = griefer ? "Griefer road" : rally ? "Night rally road" : "Blacktop circuit";
+                Track = new GameObject(trackName).AddComponent<CircuitTrack>();
                 Track.transform.SetParent(transform,false);
-                if (rally) Track.BuildRally(); else Track.Build();
+                if (rally) Track.BuildRally(griefer); else Track.Build();
                 Car.Track = Track; Car.ResetToStart();
                 Destroy(old.gameObject);
                 Rally.ConfigureRoute();
             }
             Atmosphere.SetEnabled(rally);
+            GetComponent<RoadEntity>().RefreshArtwork();
             View.transform.position = Car.RenderPosition + new Vector3(0,7,-10);
             View.orthographicSize = 26; cameraVelocity = Vector3.zero;
             lastProgress = Track.GetNearest(Car.transform.position).progress;

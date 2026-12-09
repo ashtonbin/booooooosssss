@@ -15,9 +15,10 @@ namespace Redline
         public bool VehicleImageLoaded => vehicle != null;
 
         readonly string[] choices = { "Start", "Vehicles", "Config", "Quit" };
-        readonly string[] stages = { "Main game", "Placeholder", "Back" };
+        readonly string[] stages = { "Main game", "Griefer", "Placeholder", "Back" };
         readonly string[] chasers = { "joey", "griefer", "Back" };
         bool showingConfig;
+        bool grieferStage;
         int selected;
         string[] ActiveChoices => showingConfig ? chasers : ShowingStages ? stages : choices;
         Texture2D white, clear, vehicle;
@@ -110,7 +111,8 @@ namespace Redline
             if (ShowingStages)
             {
                 if (selected == 0) StartRace();
-                else if (selected == 1) StartCircuit();
+                else if (selected == 1) StartGriefer();
+                else if (selected == 2) StartCircuit();
                 else ShowHome();
                 return;
             }
@@ -132,9 +134,13 @@ namespace Redline
 
         public void ShowHome() { showingConfig = ShowingDifficulty = ShowingVehicles = ShowingStages = false; selected = 0; }
 
-        public void StartRace()
+        public void StartRace() => ShowStageWarning(false);
+        public void StartGriefer() => ShowStageWarning(true);
+
+        void ShowStageWarning(bool griefer)
         {
             if (!Game) return;
+            grieferStage = griefer;
             ShowingVehicles = ShowingStages = false;
             ShowingDifficulty = true;
         }
@@ -143,7 +149,7 @@ namespace Redline
         {
             if(!Game || !ShowingDifficulty) return;
             ShowingDifficulty = false;
-            Game.StartRally();
+            Game.StartRally(grieferStage);
         }
 
         public void StartCircuit()
@@ -180,8 +186,8 @@ namespace Redline
             if(ShowingDifficulty)
             {
                 label.alignment=TextAnchor.MiddleCenter;
-                label.normal.textColor=Color.white;
-                Text(new Rect(350,285,900,70),"this is hard",42);
+                label.normal.textColor = grieferStage ? new Color(1, .27f, .24f) : Color.white;
+                Text(new Rect(350,285,900,70),grieferStage ? "griefer" : "this is hard",42);
                 label.normal.textColor=new Color(.9f,.9f,.9f);
                 Text(new Rect(350,365,900,38),"you are being chased",24);
                 Text(new Rect(350,407,900,38),"keep moving and follow the road.",24);
