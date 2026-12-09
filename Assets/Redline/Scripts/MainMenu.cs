@@ -16,7 +16,7 @@ namespace Redline
 
         readonly string[] choices = { "Start", "Vehicles", "Config", "Quit" };
         readonly string[] stages = { "Main game", "Placeholder", "Back" };
-        readonly string[] chasers = { "joey", "og", "Back" };
+        readonly string[] chasers = { "joey", "griefer", "Back" };
         bool showingConfig;
         int selected;
         string[] ActiveChoices => showingConfig ? chasers : ShowingStages ? stages : choices;
