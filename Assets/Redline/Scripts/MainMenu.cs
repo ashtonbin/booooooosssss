@@ -230,7 +230,7 @@ namespace Redline
             Rating(748, 382, "Top speed", "9/10");
             Rating(748, 434, "Handling", "5/10");
             Rating(748, 486, "Braking", "7/10");
-            Text(new Rect(748, 568, 480, 32), "797 HP   /   RWD   /   203 MPH", 20);
+            Text(new Rect(748, 568, 480, 32), $"797 HP   /   RWD   /   {RedeyeCar.TopSpeedMph:0} MPH", 20);
             if (PlainButton(new Rect(700, 725, 200, 52), "Back", false)) ShowHome();
         }
 

@@ -9,7 +9,7 @@ namespace Redline
     [DefaultExecutionOrder(-100)]
     public sealed class RedeyeCar : MonoBehaviour
     {
-        public const float Horsepower = 797f, TorqueNm = 959f, TopSpeedMps = 90.751f;
+        public const float Horsepower = 797f, TorqueNm = 959f, TopSpeedMph = 145f, TopSpeedMps = TopSpeedMph / 2.236936f;
         public const float MassKg = 2091f, RedlineRpm = 6500f;
         public const float ArcadeWheelbase = 2.7f;
         public static readonly float[] GearRatios = { 4.71f, 3.14f, 2.11f, 1.67f, 1.29f, 1f, .84f, .67f };
@@ -263,6 +263,7 @@ namespace Redline
             float torque = EngineTorque(Rpm);
             float force = torque * GearRatios[Gear - 1] * 2.62f * 1.04f / .355f;
             float accel = Mathf.Min(force / MassKg, traction) * Throttle;
+            if (fwd > 0) accel *= 1 - Mathf.InverseLerp(TopSpeedMps - 6f, TopSpeedMps + 1.5f, speed);
             if (shiftTimer > 0) accel *= .28f;
             if (Handbrake) accel *= .35f;
             float resistance = (.55f * speed * speed + 300) / MassKg;
@@ -277,6 +278,7 @@ namespace Redline
             if (IsGrass) fwd *= Mathf.Exp(-.10f * dt);
             fwd = Mathf.Clamp(fwd, -10, TopSpeedMps);
             float tireSlip = StepHandling(forward, right, originalForward, fwd, side, hazard.GripMultiplier, dt);
+            Velocity = Vector2.ClampMagnitude(Velocity, TopSpeedMps);
             transform.position += (Vector3)(Velocity * dt);
             Slip = Mathf.Clamp01(tireSlip + (Throttle > .8f && speed < 9 ? .24f : 0) + (Handbrake && speed > 4 ? .55f : 0));
             // Rear-drive traction demand exceeds the available road grip under a hard launch.
