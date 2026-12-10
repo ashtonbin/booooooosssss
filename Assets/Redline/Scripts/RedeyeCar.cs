@@ -9,7 +9,7 @@ namespace Redline
     [DefaultExecutionOrder(-100)]
     public sealed class RedeyeCar : MonoBehaviour
     {
-        public const float Horsepower = 797f, TorqueNm = 959f, TopSpeedMph = 145f, TopSpeedMps = TopSpeedMph / 2.236936f;
+        public const float Horsepower = 797f, TorqueNm = 959f, TopSpeedMph = 80f, TopSpeedMps = TopSpeedMph / 2.236936f;
         public const float MassKg = 2091f, RedlineRpm = 6500f;
         public const float ArcadeWheelbase = 2.7f;
         public static readonly float[] GearRatios = { 4.71f, 3.14f, 2.11f, 1.67f, 1.29f, 1f, .84f, .67f };
