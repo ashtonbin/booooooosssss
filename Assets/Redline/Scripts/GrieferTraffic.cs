@@ -10,7 +10,7 @@ namespace Redline
         const float WarningRange = 90;
         const float BaseOffset = 3.7f;
         const float MaxLunge = 2.3f;
-        const float LateralSpeed = 1.65f;
+        const float LateralSpeed = 4.4f;
 
         CircuitTrack track;
         ChargerVisual car;
@@ -19,7 +19,7 @@ namespace Redline
         Sprite lens;
         int nextEncounter;
         int laneSide;
-        float along, lateral, speed;
+        float along, lateral, speed, driveTime, yaw;
         Vector2 position;
         public float Gap { get; private set; }
         public int PassedCount { get; private set; }
@@ -93,6 +93,7 @@ namespace Redline
                 along = playerDistance + SpawnLead;
                 laneSide = (nextEncounter & 1) == 0 ? 1 : -1;
                 lateral = laneSide * BaseOffset;
+                driveTime = yaw = 0;
                 speed = 17 + nextEncounter % 3 * 2;
                 nextEncounter++;
                 car.gameObject.SetActive(true);
@@ -101,13 +102,20 @@ namespace Redline
 
             Vector2 previousPosition = position;
             Gap = along - playerDistance;
-            if (Gap > 29 && Gap < WarningRange)
+            driveTime += dt;
+            float previousLateral = lateral;
+            if (Gap > 13)
             {
                 var right = new Vector2(playerRoad.tangent.y, -playerRoad.tangent.x);
                 float playerOffset = Vector2.Dot(playerPosition - playerRoad.point, right);
-                float offsetOnAttackSide = Mathf.Clamp(playerOffset * laneSide, BaseOffset - MaxLunge, BaseOffset + .7f);
-                lateral = Mathf.MoveTowards(lateral, laneSide * offsetOnAttackSide, LateralSpeed * dt);
+                float attack = Mathf.Clamp(playerOffset * laneSide, BaseOffset - MaxLunge, BaseOffset + .7f);
+                float weave = 2.2f * Mathf.Sin(driveTime * 3.8f + nextEncounter)
+                    + .85f * Mathf.Sin(driveTime * 8.1f);
+                float target = Mathf.Clamp(attack + weave, .8f, track.roadHalfWidth - 1.4f);
+                lateral = Mathf.MoveTowards(lateral, laneSide * target, LateralSpeed * dt);
             }
+            float steer = Mathf.Atan2((lateral - previousLateral) / dt, speed) * Mathf.Rad2Deg;
+            yaw = Mathf.MoveTowards(yaw, steer, 170 * dt);
             along -= speed * dt;
             Vector2 forward = PlaceCar();
             Gap = along - playerDistance;
@@ -137,7 +145,7 @@ namespace Redline
             position = road.point + right * lateral;
             Vector2 forward = -road.tangent;
             car.transform.SetPositionAndRotation(position,
-                Quaternion.Euler(0, 0, Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg - 90));
+                Quaternion.Euler(0, 0, Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg - 90 + yaw));
             return forward;
         }
 

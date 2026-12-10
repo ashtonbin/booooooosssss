@@ -132,7 +132,12 @@ namespace Redline
             selected = 1;
         }
 
-        public void ShowHome() { showingConfig = ShowingDifficulty = ShowingVehicles = ShowingStages = false; selected = 0; }
+        public void ShowHome()
+        {
+            if (showingConfig && Game) Game.SaveMix();
+            showingConfig = ShowingDifficulty = ShowingVehicles = ShowingStages = false;
+            selected = 0;
+        }
 
         public void StartRace() => ShowStageWarning(false);
         public void StartGriefer() => ShowStageWarning(true);
@@ -205,6 +210,13 @@ namespace Redline
                         selected = i;
                         ActivateSelected();
                     }
+            }
+            if (showingConfig)
+            {
+                label.alignment = TextAnchor.MiddleCenter;
+                Text(new Rect(630, 607, 340, 32), "Hellcat volume " + Mathf.RoundToInt(Game.EngineVolume * 100) + "%", 24);
+                label.alignment = TextAnchor.MiddleLeft;
+                Game.EngineVolume = GUI.HorizontalSlider(new Rect(655, 654, 290, 28), Game.EngineVolume, 0, 1);
             }
             GUI.matrix = previous;
             GUI.color = previousColor;

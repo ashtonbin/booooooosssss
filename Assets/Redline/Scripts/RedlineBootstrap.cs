@@ -36,6 +36,11 @@ namespace Redline
             get => Car && Car.Engine ? Car.Engine.RumbleVolume : 1f;
             set { if (Car && Car.Engine) Car.Engine.RumbleVolume = Mathf.Clamp01(value); }
         }
+        public float EngineVolume
+        {
+            get => Car && Car.Engine ? Car.Engine.EngineVolume : .3f;
+            set { if (Car && Car.Engine) Car.Engine.EngineVolume = Mathf.Clamp01(value); }
+        }
         public float Whine
         {
             get => Car && Car.Engine ? Car.Engine.WhineVolume : .22f;
@@ -96,6 +101,7 @@ namespace Redline
             Master = PlayerPrefs.GetFloat("Redline.Master", .8f);
             Rumble = PlayerPrefs.GetFloat("Redline.Rumble", 1);
             Whine = PlayerPrefs.GetFloat("Redline.Whine", .22f);
+            EngineVolume = PlayerPrefs.GetFloat("Redline.EngineVolume", .3f);
             lastProgress = Track.GetNearest(Car.transform.position).progress;
         }
 
@@ -169,6 +175,7 @@ namespace Redline
             PlayerPrefs.SetFloat("Redline.Master", Master);
             PlayerPrefs.SetFloat("Redline.Rumble", Rumble);
             PlayerPrefs.SetFloat("Redline.Whine", Whine);
+            PlayerPrefs.SetFloat("Redline.EngineVolume", EngineVolume);
             PlayerPrefs.Save();
         }
 

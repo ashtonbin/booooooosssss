@@ -20,7 +20,7 @@ namespace Redline
         readonly List<Hazard> hazards = new List<Hazard>();
         readonly List<Object> owned = new List<Object>();
         CircuitTrack track;
-        Material material;
+        Material material, grieferHazardMaterial;
         Sprite rock, mud, fence, slab, glow;
         public int HazardCount => hazards.Count;
         public int MudCount { get; private set; }
@@ -40,6 +40,12 @@ namespace Redline
             track = road;
             material = new Material(Resources.Load<Shader>("RedlineUnlit"));
             material.SetFloat("_NightEmission", .24f); owned.Add(material);
+            if (track.IsGriefer)
+            {
+                grieferHazardMaterial = new Material(material);
+                grieferHazardMaterial.SetFloat("_NightEmission", 0);
+                owned.Add(grieferHazardMaterial);
+            }
             rock = MakeSprite(0); mud = MakeSprite(1); fence = MakeSprite(2);
             slab = MakeSprite(3); glow = MakeSprite(4);
             // Spacing follows the route length. Alternating intrusions make the
@@ -77,6 +83,9 @@ namespace Redline
             markerLight.SetFloat("_NightEmission", 1);
             markerLight.SetColor("_Color", new Color(1, .10f, .08f, .95f));
             owned.Add(markerLight);
+            var spillLight = new Material(markerLight);
+            spillLight.SetColor("_Color", new Color(.68f, .012f, .025f, .39f));
+            owned.Add(spillLight);
             foreach (float progress in new[] { .145f, .28f, .43f, .56f, .71f, .86f })
             {
                 var road = track.GetAtDistance(track.Length * progress);
@@ -85,7 +94,7 @@ namespace Redline
                 {
                     Vector2 position = road.point + right * (track.roadHalfWidth + .35f) * side;
                     Draw("Red road flare spill", glow, position, road.tangent, new Vector2(16, 23),
-                        new Color(.79f, .016f, .027f, .48f), 4);
+                        Color.white, 4).sharedMaterial = spillLight;
                     Draw("Red road flare", glow, position, road.tangent, new Vector2(.85f, 2.2f),
                         Color.white, 6).sharedMaterial = markerLight;
                 }
@@ -102,8 +111,9 @@ namespace Redline
                 Size = size, Kind = kind, Distance = distance, Lateral = lateral };
             MinimumClearWidth = Mathf.Min(MinimumClearWidth, track.roadHalfWidth + Mathf.Abs(lateral) - size.x * .5f);
             hazards.Add(hazard);
-            Draw(kind == 0 ? "Loose rocks" : kind == 1 ? "Slippery mud" : "Broken roadside fence",
+            var obstacle = Draw(kind == 0 ? "Loose rocks" : kind == 1 ? "Slippery mud" : "Broken roadside fence",
                 kind == 0 ? rock : kind == 1 ? mud : fence, hazard.Position, point.tangent, size, Color.white, 5);
+            if (grieferHazardMaterial) obstacle.sharedMaterial = grieferHazardMaterial;
             if (kind == 0) RockCount++; else if (kind == 1) MudCount++; else FenceCount++;
         }
 

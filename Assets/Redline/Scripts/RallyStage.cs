@@ -63,7 +63,7 @@ namespace Redline
         {
             State = StageState.WaitingForThrottle; Elapsed = ProgressDistance = finishHold = fade = 0;
             routeDistance = game.Track.GetNearest(game.Car.transform.position).progress * game.Track.Length;
-            FogDistance = game.Track.IsGriefer ? -76 : -90; CurrentNote = "STRAIGHT";
+            FogDistance = game.Track.IsGriefer ? -56 : -90; CurrentNote = "STRAIGHT";
             RestrictedActive = HazardWarningActive = false;
             RestrictedSecondsRemaining = ReturnTime; warningIndex = -1; warningFlash = roadClearUntil = 0;
             game.Car.Visual.gameObject.SetActive(true);
@@ -130,7 +130,12 @@ namespace Redline
                 }
                 float fogSpeed = 2f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
                 if (game.Track.IsGriefer)
-                    fogSpeed = 13.15f + Mathf.Clamp((FogGap - 22) * .30f, 0, 17);
+                {
+                    float forwardSpeed = Vector2.Dot(game.Car.Velocity, surface.tangent);
+                    float followSpeed = Mathf.Max(12.5f, forwardSpeed * .9f);
+                    float catchUp = Mathf.Clamp((FogGap - 22) * .26f, -1.8f, 20);
+                    fogSpeed = Mathf.Clamp(followSpeed + catchUp, 10.5f, 72);
+                }
                 if (Traffic && Traffic.Step(routeDistance, game.Car.transform.position, game.Car.Velocity, surface, dt))
                 {
                     Crash();

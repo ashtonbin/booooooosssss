@@ -147,7 +147,7 @@ namespace Redline
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
             float pressure = Proximity * Proximity;
             float bassReach = Mathf.InverseLerp(150, 8, game.Rally.FogGap);
-            float level = useOriginalArtwork ? .39f + .60f * bassReach * bassReach : .11f + .21f * pressure;
+            float level = useOriginalArtwork ? .65f + .34f * bassReach * bassReach : .11f + .21f * pressure;
             if (!visible || game.Paused || game.Rally.State != RallyStage.StageState.Racing) level = 0;
             if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
             if(!visible)return;

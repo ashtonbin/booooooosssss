@@ -16,6 +16,7 @@ namespace Redline
         [Range(0f, 1f)] public float RumbleVolume = 1f;
         [Range(0f, 1f), Tooltip("Recorded supercharger level. Zero removes the separated blower; one restores its full level.")]
         public float WhineVolume = 0.22f;
+        public volatile float EngineVolume = .3f;
         [HideInInspector] public bool Muted;
 
         volatile float targetRpm = 850f;
@@ -117,7 +118,12 @@ namespace Redline
                 engine.Render(data, channels, targetRpm, targetThrottle, targetLoad, targetSpeed,
                     targetSlip, master, RumbleVolume, WhineVolume, paused, Volatile.Read(ref shiftSerial));
             float peak = 0;
-            for (int i = 0; i < data.Length; i++) peak = System.Math.Max(peak, System.Math.Abs(data[i]));
+            float engineVolume = EngineVolume;
+            for (int i = 0; i < data.Length; i++)
+            {
+                data[i] *= engineVolume;
+                peak = System.Math.Max(peak, System.Math.Abs(data[i]));
+            }
             lastBlockPeak = peak;
             if (channels > 0) Interlocked.Add(ref renderedFrames, data.Length / channels);
         }
