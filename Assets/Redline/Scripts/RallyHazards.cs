@@ -55,6 +55,7 @@ namespace Redline
             for (int i = 0; i < count; i++)
             {
                 int kind = kinds[i % kinds.Length];
+                if (track.IsGriefer && kind == 2) kind = 0;
                 float side = (i & 1) == 0 ? 1 : -1;
                 float lateral = side * (kind == 0 ? 1.5f : kind == 1 ? 1.55f : 1.7f);
                 float fraction = track.IsGriefer ? .045f + i * .045f + (i % 4 == 2 ? .013f : 0) : .035f + i * .039f;

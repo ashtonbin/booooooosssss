@@ -35,7 +35,7 @@ namespace Redline
         float routeDistance, finishHold, fade, warningFlash, roadClearUntil;
         int warningIndex = -1;
         float crashTime;
-        Texture2D pixel, laughingEmoji;
+        Texture2D pixel, laughingEmoji, vignette;
         GUIStyle text, small, button;
         Font font;
 
@@ -79,6 +79,7 @@ namespace Redline
         public void RecoverCar()
         {
             if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed) { Restart(); return; }
+            if (game.Car.IsMudSpinning) return;
             var safe = game.Track.GetAtDistance(Mathf.Max(0, ProgressDistance-12));
             game.Car.ResetToStart();
             game.Car.Teleport(safe.point,Mathf.Atan2(safe.tangent.y,safe.tangent.x)*Mathf.Rad2Deg-90);
@@ -99,6 +100,11 @@ namespace Redline
             if (State == StageState.Racing)
             {
                 Elapsed += dt;
+                if (game.Car.IsMudSpinning)
+                {
+                    if (game.Car.MudSpinFinished) Crash();
+                    return;
+                }
                 if(game.Car.LastHazardImpact>0)
                 {
                     Crash();
@@ -133,8 +139,8 @@ namespace Redline
                 {
                     float forwardSpeed = Vector2.Dot(game.Car.Velocity, surface.tangent);
                     float followSpeed = Mathf.Max(12.5f, forwardSpeed * .9f);
-                    float catchUp = Mathf.Clamp((FogGap - 22) * .26f, -1.8f, 20);
-                    fogSpeed = Mathf.Clamp(followSpeed + catchUp, 10.5f, 72);
+                    float catchUp = Mathf.Clamp((FogGap - 22) * .26f, 0, 20);
+                    fogSpeed = Mathf.Min(followSpeed + catchUp, 72);
                 }
                 if (Traffic && Traffic.Step(routeDistance, game.Car.transform.position, game.Car.Velocity, surface, dt))
                 {
@@ -291,18 +297,22 @@ namespace Redline
 
         void OnGUI()
         {
-            if (!game || !game.Started || !game.IsRally) return;
+            if (!game || !game.Started || (!game.IsRally && !game.Paused)) return;
             PrepareGui();
             Color oldColor = GUI.color; Matrix4x4 oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.identity;
+            if (!game.Paused && State == StageState.Racing && FogGap < 21 && game.GetComponent<RoadEntity>().IsGrieferActive)
+                DrawGrieferVignette();
             float scale = Mathf.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)*.5f,(Screen.height-900*scale)*.5f),Quaternion.identity,Vector3.one*scale);
             if (game.Paused)
             {
-                GUI.color = new Color(.025f,.035f,.047f,.92f); GUI.DrawTexture(new Rect(540,300,520,250),pixel);
+                GUI.color = new Color(.025f,.035f,.047f,.92f); GUI.DrawTexture(new Rect(540,300,520,274),pixel);
                 GUI.color = Color.white; GUI.Label(new Rect(550,320,500,50),"PAUSED",text);
                 if (GUI.Button(new Rect(580,410,200,50),"Resume",button)) game.TogglePause();
                 if (GUI.Button(new Rect(820,410,200,50),"Main menu",button)) ReturnToMenu();
+                string dashboard = game.DashboardVisible ? "Dashboard: on" : "Dashboard: off";
+                if (GUI.Button(new Rect(650,480,300,48),dashboard,button)) game.ToggleDashboard();
             }
             else if (State==StageState.Crashed && Time.unscaledTime-crashTime<1.4f) { }
             else if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed)
@@ -323,9 +333,34 @@ namespace Redline
                 DrawPaceCard();
                 if (RestrictedActive && State == StageState.Racing) DrawRestrictedZone();
             }
-            if(State!=StageState.Crashed || Time.unscaledTime-crashTime>=1.4f)
+            if(game.IsRally && (State!=StageState.Crashed || Time.unscaledTime-crashTime>=1.4f))
                 Type(new Rect(30,20,200,76),CompletionPercent+"%",54,Color.white,true,TextAnchor.MiddleLeft);
             GUI.matrix=oldMatrix; GUI.color=oldColor;
+        }
+
+        void DrawGrieferVignette()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (!vignette)
+            {
+                const int size = 128;
+                vignette = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                var colors = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        var point = new Vector2(x + .5f, y + .5f) * (2f / size) - Vector2.one;
+                        float edge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.56f, 1.18f, point.magnitude));
+                        colors[y * size + x] = new Color(.23f, .005f, .014f, edge);
+                    }
+                vignette.SetPixels(colors);
+                vignette.Apply();
+            }
+            float strength = Mathf.SmoothStep(0, .83f, Mathf.InverseLerp(21, 7, FogGap));
+            Color previous = GUI.color;
+            GUI.color = new Color(1, 1, 1, strength);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), vignette);
+            GUI.color = previous;
         }
 
         void DrawPaceCard()
@@ -370,6 +405,6 @@ namespace Redline
         }
 
         static string TimeString(float seconds) => Mathf.FloorToInt(seconds/60).ToString("00") + ":" + (seconds%60).ToString("00.0");
-        void OnDestroy() { if (pixel) Destroy(pixel); if (font) Destroy(font); }
+        void OnDestroy() { if (pixel) Destroy(pixel); if (vignette) Destroy(vignette); if (font) Destroy(font); }
     }
 }

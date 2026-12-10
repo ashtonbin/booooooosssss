@@ -24,6 +24,7 @@ namespace Redline
         public float BestLap { get; private set; }
         public float LastLap { get; private set; }
         public bool Muted;
+        public bool DashboardVisible { get; private set; }
         // The engine component owns the live mix. These properties keep menu/code
         // callers on the same values as its Inspector sliders.
         public float Master
@@ -102,6 +103,7 @@ namespace Redline
             Rumble = PlayerPrefs.GetFloat("Redline.Rumble", 1);
             Whine = PlayerPrefs.GetFloat("Redline.Whine", .22f);
             EngineVolume = PlayerPrefs.GetFloat("Redline.EngineVolume", .3f);
+            DashboardVisible = PlayerPrefs.GetInt("Redline.Dashboard", 0) == 1;
             lastProgress = Track.GetNearest(Car.transform.position).progress;
         }
 
@@ -170,6 +172,13 @@ namespace Redline
         }
 
         public void ShowNotice(string message, float seconds) { Notice = message; NoticeUntil = Time.unscaledTime + seconds; }
+        public void ToggleDashboard()
+        {
+            DashboardVisible = !DashboardVisible;
+            PlayerPrefs.SetInt("Redline.Dashboard", DashboardVisible ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         public void SaveMix()
         {
             PlayerPrefs.SetFloat("Redline.Master", Master);

@@ -56,7 +56,7 @@ namespace Redline
 
         void OnGUI()
         {
-            if (!Game || !Game.Car || !Game.Started || Event.current.type != EventType.Repaint) return;
+            if (!Game || !Game.Car || !Game.Started || !Game.DashboardVisible || Game.Paused || Event.current.type != EventType.Repaint) return;
             if (Game.IsRally && Game.Rally.State == RallyStage.StageState.Crashed) return;
             Prepare(); Rect bounds = ScreenBounds;
             Matrix4x4 previous = GUI.matrix; Color previousColor = GUI.color;

@@ -34,6 +34,8 @@ namespace Redline
         public Vector3 TestInput;
         public RallyHazards Hazards { get; set; }
         public bool IsMud { get; private set; }
+        public bool IsMudSpinning { get; private set; }
+        public bool MudSpinFinished => IsMudSpinning && mudSpinRemaining <= 0;
         public float LastHazardImpact { get; private set; }
         public bool HoldForThrottle { get; set; }
         public bool AutoDriving { get; private set; }
@@ -44,6 +46,7 @@ namespace Redline
         Quaternion previousRotation, currentRotation;
         float shiftTimer, shiftCooldown;
         float hazardCooldown, hazardYaw;
+        float mudSpinRemaining, mudSpinDirection;
         Vector2 guideOffset;
         TrailRenderer leftTrail, rightTrail;
 
@@ -81,6 +84,8 @@ namespace Redline
             Wheelspin = 0;
             AutoDriving = false; IsMud = false; LastHazardImpact = 0;
             hazardCooldown = hazardYaw = 0;
+            IsMudSpinning = false;
+            mudSpinRemaining = 0;
             if (Smoke) Smoke.Clear();
             ResetPresentation();
             if (leftTrail) leftTrail.Clear();
@@ -204,6 +209,25 @@ namespace Redline
             var surface = Track.GetNearest(transform.position);
             var hazard = Hazards ? Hazards.Sample(transform.position) : new RallyHazards.HazardSurface { GripMultiplier = 1 };
             IsMud = hazard.IsMud;
+            if (!IsMudSpinning && Track.IsGriefer && IsMud && Velocity.sqrMagnitude > 2.25f)
+            {
+                IsMudSpinning = true;
+                mudSpinRemaining = .72f;
+                mudSpinDirection = side < 0 ? -1 : 1;
+            }
+            if (IsMudSpinning)
+            {
+                mudSpinRemaining = Mathf.Max(0, mudSpinRemaining - dt);
+                transform.Rotate(0, 0, mudSpinDirection * 315 * dt);
+                Velocity *= Mathf.Exp(-2.5f * dt);
+                transform.position += (Vector3)(Velocity * dt);
+                Slip = 1;
+                Engine.SetState(Rpm, 0, .1f, Velocity.magnitude, Slip);
+                if (Smoke) Smoke.SetState(.55f, Velocity, false);
+                currentPosition = transform.position;
+                currentRotation = transform.rotation;
+                return;
+            }
             hazardCooldown = Mathf.Max(0, hazardCooldown - dt);
             LastHazardImpact = Mathf.MoveTowards(LastHazardImpact,0,dt*.5f);
             if (hazard.Impact > 0 && hazardCooldown <= 0 && Velocity.magnitude > 1.5f)
@@ -214,7 +238,7 @@ namespace Redline
                 hazardYaw = hazard.YawKick * Mathf.Deg2Rad;
             }
             IsGrass = surface.distance > Track.roadHalfWidth + Track.sidewalkWidth;
-            float grip = IsGrass ? 2.0f : Handbrake ? 1.5f : 7.4f;
+            float grip = Handbrake ? 1.5f : IsGrass ? 4.4f : 7.4f;
             grip *= hazard.GripMultiplier;
             float speed = Mathf.Abs(fwd);
             // Less steering lock at high speed, but always enough for a readable top-down line.
@@ -224,7 +248,7 @@ namespace Redline
             if (Handbrake) yaw *= 1.28f;
             yaw += hazardYaw; hazardYaw *= Mathf.Exp(-dt*3.5f);
             transform.Rotate(0, 0, yaw * Mathf.Rad2Deg * dt);
-            float traction = IsGrass ? 3.1f : 8.25f;
+            float traction = IsGrass ? 6.2f : 8.25f;
             traction *= hazard.GripMultiplier;
             float torque = EngineTorque(Rpm);
             float force = torque * GearRatios[Gear - 1] * 2.62f * .86f / .355f;
@@ -239,7 +263,7 @@ namespace Redline
             else if (Brake > 0 && Throttle == 0 && !Handbrake) fwd = Mathf.Max(-10, fwd - 3.5f * Brake * dt);
             else if (Throttle > 0) fwd = Mathf.Max(0, fwd + (accel - resistance) * dt);
             else fwd = Mathf.MoveTowards(fwd, 0, (resistance + braking) * dt);
-            if (IsGrass) fwd *= Mathf.Exp(-.65f * dt);
+            if (IsGrass) fwd *= Mathf.Exp(-.17f * dt);
             fwd = Mathf.Clamp(fwd, -10, TopSpeedMps);
             // Retain velocity through steering then dissipate lateral motion; handbrake releases rear grip.
             forward = transform.up; right = transform.right;
