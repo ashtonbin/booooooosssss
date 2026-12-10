@@ -155,7 +155,7 @@ namespace Redline
 #endif
             Throttle = Running && !Paused ? gas : 0;
             Brake = Running && !Paused ? brake : 0;
-            Steering = Mathf.MoveTowards(Steering, Running && !Paused ? steer : 0, Time.unscaledDeltaTime * 5.5f);
+            Steering = Mathf.MoveTowards(Steering, Running && !Paused ? steer : 0, Time.unscaledDeltaTime * 8.5f);
             Handbrake = Running && !Paused && hand;
         }
 
@@ -238,26 +238,26 @@ namespace Redline
                 hazardYaw = hazard.YawKick * Mathf.Deg2Rad;
             }
             IsGrass = surface.distance > Track.roadHalfWidth + Track.sidewalkWidth;
-            float grip = Handbrake ? 1.5f : IsGrass ? 4.4f : 7.4f;
+            float grip = Handbrake ? 1.8f : IsGrass ? 5.2f : 10.8f;
             grip *= hazard.GripMultiplier;
             float speed = Mathf.Abs(fwd);
             // Less steering lock at high speed, but always enough for a readable top-down line.
-            float steerDegrees = Mathf.Lerp(31f, 5.8f, Mathf.Clamp01(speed / 62f));
+            float steerDegrees = SteeringLockDegrees(speed);
             float yaw = -Steering * Mathf.Tan(steerDegrees * Mathf.Deg2Rad) * fwd / 3.05f;
-            yaw = Mathf.Clamp(yaw, -2.0f, 2.0f);
+            yaw = Mathf.Clamp(yaw, -2.35f, 2.35f);
             if (Handbrake) yaw *= 1.28f;
             yaw += hazardYaw; hazardYaw *= Mathf.Exp(-dt*3.5f);
             transform.Rotate(0, 0, yaw * Mathf.Rad2Deg * dt);
-            float traction = IsGrass ? 6.2f : 8.25f;
+            float traction = IsGrass ? 7.8f : 10.7f;
             traction *= hazard.GripMultiplier;
             float torque = EngineTorque(Rpm);
-            float force = torque * GearRatios[Gear - 1] * 2.62f * .86f / .355f;
+            float force = torque * GearRatios[Gear - 1] * 2.62f * 1.04f / .355f;
             float accel = Mathf.Min(force / MassKg, traction) * Throttle;
-            if (shiftTimer > 0) accel *= .08f;
+            if (shiftTimer > 0) accel *= .28f;
             if (Handbrake) accel *= .35f;
             float resistance = (.55f * speed * speed + 300) / MassKg;
             resistance += hazard.Drag;
-            float braking = Brake * (IsGrass ? 5.4f : 12.7f) + (Handbrake ? 4.4f : 0);
+            float braking = Brake * (IsGrass ? 6.4f : 15f) + (Handbrake ? 4.4f : 0);
             if (fwd > .2f) fwd = Mathf.Max(0, fwd + (accel - resistance - braking) * dt);
             else if (fwd < -.2f && Throttle > 0) fwd = Mathf.MoveTowards(fwd, 0, 10f * Throttle * dt);
             else if (Brake > 0 && Throttle == 0 && !Handbrake) fwd = Mathf.Max(-10, fwd - 3.5f * Brake * dt);
@@ -307,8 +307,10 @@ namespace Redline
         void Shift(int direction)
         {
             Gear = Mathf.Clamp(Gear + direction, 1, 8);
-            shiftTimer = .14f; shiftCooldown = .40f; Engine.TriggerShift();
+            shiftTimer = .10f; shiftCooldown = .40f; Engine.TriggerShift();
         }
+
+        public static float SteeringLockDegrees(float speed) => Mathf.Lerp(35f, 5.8f, Mathf.Clamp01(speed / 59f));
 
         public static float EngineTorque(float rpm)
         {

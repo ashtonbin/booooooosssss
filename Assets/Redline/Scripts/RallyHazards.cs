@@ -56,6 +56,7 @@ namespace Redline
             {
                 grieferHazardMaterial = new Material(material);
                 grieferHazardMaterial.SetFloat("_NightEmission", 0);
+                grieferHazardMaterial.SetFloat("_NightHazard", 1);
                 owned.Add(grieferHazardMaterial);
             }
             rock = MakeSprite(0); mud = MakeSprite(1); fence = MakeSprite(2);

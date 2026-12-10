@@ -21,10 +21,14 @@ namespace Redline
         static readonly int FogId = Shader.PropertyToID("_RallyFog");
         static readonly int GrieferId = Shader.PropertyToID("_GrieferNight");
         static readonly int HairpinRevealId = Shader.PropertyToID("_GrieferHairpinReveal");
+        static readonly int LampPowerId = Shader.PropertyToID("_RallyLampPower");
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
-        Material bodyMaterial, lampMaterial, headlampMaterial;
+        Material bodyMaterial, lampMaterial;
+        readonly Material[] headlamps = new Material[2];
+        Color lampTint = Color.white;
+        public Vector2 LampPower { get; private set; } = Vector2.one;
         GameObject lamps;
         Texture2D glowTexture;
         Sprite glowSprite;
@@ -43,7 +47,6 @@ namespace Redline
             bodyMaterial.SetFloat("_NightEmission", .48f);
             lampMaterial = new Material(shader) { name = "Contained warm headlamp lenses" };
             lampMaterial.SetFloat("_NightEmission", .95f);
-            headlampMaterial = new Material(lampMaterial);
             MakeLamps();
             SetEnabled(false);
         }
@@ -90,7 +93,9 @@ namespace Redline
             lamp.transform.localScale = new Vector3(.40f, .42f, 1);
             var renderer = lamp.AddComponent<SpriteRenderer>();
             renderer.sprite = glowSprite;
-            renderer.sharedMaterial = headlampMaterial;
+            int lampIndex = side < 0 ? 0 : 1;
+            headlamps[lampIndex] = new Material(lampMaterial);
+            renderer.sharedMaterial = headlamps[lampIndex];
             renderer.flipX = side > 0;
             renderer.sortingOrder = 12;
         }
@@ -105,8 +110,8 @@ namespace Redline
             if (lamps)
             {
                 lamps.SetActive(value);
-                headlampMaterial.SetColor("_Color", griefer
-                    ? new Color(1, .035f, .018f, .88f) : new Color(1, .97f, .81f, .78f));
+                lampTint = griefer ? new Color(1, .035f, .018f, .88f) : new Color(1, .97f, .81f, .78f);
+                SetLampPower(Vector2.one);
             }
             if (carRenderers != null)
                 for (int i = 0; i < carRenderers.Length; i++)
@@ -141,12 +146,46 @@ namespace Redline
             Vector2 position = game.Car.RenderPosition;
             HeadlightForward = game.Car.RenderRotation * Vector3.up;
             HeadlightOrigin = position + HeadlightForward * BeamForwardOffset;
+            bool failing = game.Track.IsGriefer && game.Started && game.Rally.State == RallyStage.StageState.Racing;
+            SetLampPower(failing ? EvaluateLampFault(game.Rally.Elapsed) : Vector2.one);
             Shader.SetGlobalVector(HeadlightId, new Vector4(position.x, position.y, HeadlightForward.x, HeadlightForward.y));
             Shader.SetGlobalFloat(HairpinRevealId, game.HairpinReveal);
             UpdateFog();
         }
 
-        /// <summary>Matches the shader's overlapping Gaussian low beams for deterministic QA.</summary>
+        void SetLampPower(Vector2 power)
+        {
+            LampPower = power;
+            Shader.SetGlobalVector(LampPowerId, new Vector4(power.x, power.y, 0, 0));
+            for (int i = 0; i < headlamps.Length; i++)
+            {
+                if (!headlamps[i]) continue;
+                Color tint = lampTint;
+                tint.a *= power[i];
+                headlamps[i].SetColor("_Color", tint);
+            }
+        }
+
+        static Vector2 EvaluateLampFault(float elapsed)
+        {
+            // Spread the failures out. The full blackout lasts 1.25 seconds and ends with both lamps returning.
+            float phase = Mathf.Repeat(elapsed, 53);
+            if (phase >= 14 && phase < 15.5f)
+                return new Vector2(FaultFlicker(phase - 14), 1);
+            if (phase >= 26 && phase < 28.2f)
+                return new Vector2(.58f, phase < 27.55f ? 0 : FaultFlicker(phase - 27.55f));
+            if (phase >= 40.75f && phase < 41.2f)
+                return new Vector2(FaultFlicker(phase - 40.75f), .38f);
+            if (phase >= 41.2f && phase < 42.45f)
+                return Vector2.zero;
+            if (phase >= 42.45f && phase < 43)
+                return new Vector2(.35f, FaultFlicker(phase - 42.45f));
+            return Vector2.one;
+        }
+
+        static float FaultFlicker(float phase) => Mathf.FloorToInt(phase * 9) % 3 == 1 ? .12f : .75f;
+
+        /// <summary>Matches the shader's cone falloff at full lamp power.</summary>
         public static float EvaluateHeadlight(Vector2 point, Vector2 carPosition, Vector2 forward)
         {
             forward.Normalize();
@@ -157,14 +196,14 @@ namespace Redline
                 Vector2 delta = point - (carPosition + forward * BeamForwardOffset + right * (LampLateralOffset * side));
                 float along = Vector2.Dot(delta, forward), across = Mathf.Abs(Vector2.Dot(delta, right));
                 float ahead = Mathf.Max(along,0);
-                float width = 1.05f + Mathf.Sqrt(ahead) * .92f;
-                float spread = Mathf.Exp(-.5f * (across/width) * (across/width));
-                float attenuation = 1/(1+.0018f*ahead*ahead);
-                float far = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(38,62,along));
-                float near = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1.25f,along));
+                float width = .48f + ahead * .34f;
+                float spread = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.54f, 1, across / width));
+                float attenuation = 1 / (1 + .00115f * ahead * ahead);
+                float far = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(37, 62, along));
+                float near = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.20f, 1.6f, along));
                 light += spread * attenuation * far * near;
             }
-            return Mathf.Clamp01(light * .52f);
+            return Mathf.Clamp01(light * .67f);
         }
 
         void OnDestroy()
@@ -176,7 +215,7 @@ namespace Redline
             if (lamps) Destroy(lamps);
             if (bodyMaterial) Destroy(bodyMaterial);
             if (lampMaterial) Destroy(lampMaterial);
-            if (headlampMaterial) Destroy(headlampMaterial);
+            foreach (var lamp in headlamps) if (lamp) Destroy(lamp);
             if (glowSprite) Destroy(glowSprite);
             if (glowTexture) Destroy(glowTexture);
         }

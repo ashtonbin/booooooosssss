@@ -17,6 +17,7 @@ namespace Redline
             public int fixedSteps;
             public int oncomingCarsPassed;
             public bool hairpinRevealSeen;
+            public bool hornLoaded, headlightBlackoutSeen, headlightsRecovered;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
             public int loadedSamples, telemetrySamples;
             public float worstOffsetAtDistance, finalWorldX, finalWorldY, finalRoadDistance;
@@ -124,7 +125,7 @@ namespace Redline
             Vector2 target=targetRoad.point+new Vector2(targetRoad.tangent.y,-targetRoad.tangent.x)*lateral;
             Vector2 delta=target-(Vector2)car.transform.position;
             float curve=2*Vector2.Dot(delta,car.transform.right)/Mathf.Max(delta.sqrMagnitude,1);
-            float lockDegrees=Mathf.Lerp(31,5.8f,Mathf.Clamp01(speed/62));
+            float lockDegrees = RedeyeCar.SteeringLockDegrees(speed);
             float steer=Mathf.Clamp(Mathf.Atan(curve*3.05f)*Mathf.Rad2Deg/lockDegrees,-1,1);
             float gas=speed<targetSpeed ? Mathf.Clamp01((targetSpeed-speed)*.35f+.25f):0;
             float brake=speed>targetSpeed+.7f ? Mathf.Clamp01((speed-targetSpeed)*.25f):0;
@@ -133,6 +134,17 @@ namespace Redline
 
         void Update()
         {
+            if (griefer && game && game.Atmosphere)
+            {
+                Vector2 lampPower = game.Atmosphere.LampPower;
+                if (!report.headlightBlackoutSeen && lampPower == Vector2.zero)
+                {
+                    report.headlightBlackoutSeen = true;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(directory, "headlight-blackout.png"));
+                }
+                if (report.headlightBlackoutSeen && lampPower == Vector2.one)
+                    report.headlightsRecovered = true;
+            }
             if (griefer && !report.hairpinRevealSeen && game && game.HairpinReveal > .92f)
             {
                 report.hairpinRevealSeen = true;
@@ -164,6 +176,9 @@ namespace Redline
             if(game && game.Car && game.Track)
             {
                 report.oncomingCarsPassed = game.Rally.Traffic ? game.Rally.Traffic.PassedCount : 0;
+                report.hornLoaded = game.Rally.Traffic && game.Rally.Traffic.HornLoaded;
+                if (passed && griefer && (!report.hornLoaded || !report.headlightBlackoutSeen || !report.headlightsRecovered))
+                { passed = false; error = "Missing traffic horn, headlight blackout or headlight recovery."; }
                 if (passed && griefer && report.oncomingCarsPassed < 8)
                 { passed = false; error = "The Griefer run missed an oncoming encounter."; }
                 if (passed && griefer && !report.hairpinRevealSeen)

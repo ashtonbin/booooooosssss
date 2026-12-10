@@ -5,6 +5,7 @@ Shader "Redline/Unlit"
         [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _NightEmission ("Night visibility", Range(0,1)) = 0
+        _NightHazard ("Headlight dependent visibility", Range(0,1)) = 0
     }
     SubShader
     {
@@ -26,10 +27,12 @@ Shader "Redline/Unlit"
             float _GrieferNight;
             float _GrieferHairpinReveal;
             float4 _RallyHeadlightPose;
+            float4 _RallyLampPower;
             float4 _RallyFog;
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 half _NightEmission;
+                half _NightHazard;
             CBUFFER_END
             Varyings Vert(Attributes input)
             {
@@ -47,20 +50,20 @@ Shader "Redline/Unlit"
                 float2 delta = worldPoint - (_RallyHeadlightPose.xy + forward * 2.13 + right * side);
                 float along = dot(delta, forward);
                 float across = abs(dot(delta, right));
-                // Soft overlapping pools avoid visible triangular edges on asphalt.
                 float ahead = max(along, 0);
-                float width = 1.05 + sqrt(ahead) * .92;
-                float spread = exp(-.5 * (across / width) * (across / width));
-                float attenuation = 1 / (1 + .0018 * ahead * ahead);
-                float distanceFade = 1 - smoothstep(38, 62, along);
-                return spread * attenuation * distanceFade * smoothstep(.25, 1.25, along);
+                float coneWidth = .48 + ahead * .34;
+                float spread = 1 - smoothstep(.54, 1, across / coneWidth);
+                float attenuation = 1 / (1 + .00115 * ahead * ahead);
+                float distanceFade = 1 - smoothstep(37, 62, along);
+                return spread * attenuation * distanceFade * smoothstep(.20, 1.6, along);
             }
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 if (_RallyNight > .5)
                 {
-                    float light = saturate((Headlight(input.world, -.72) + Headlight(input.world, .72)) * .52);
+                    float light = saturate((Headlight(input.world, -.72) * _RallyLampPower.x
+                        + Headlight(input.world, .72) * _RallyLampPower.y) * .67);
                     if (_GrieferNight > .5)
                     {
                         float shade = dot(color.rgb, half3(.25, .65, .10));
@@ -82,6 +85,7 @@ Shader "Redline/Unlit"
                         }
                         float2 screen = input.positionCS.xy / _ScaledScreenParams.xy * 2 - 1;
                         ground *= 1 - .46 * smoothstep(.24, 1.25, length(screen));
+                        ground *= lerp(1, lerp(.23, 1.08, smoothstep(.015, .27, light)), _NightHazard);
                         color.rgb = lerp(ground, color.rgb, _NightEmission);
                         return color;
                     }
