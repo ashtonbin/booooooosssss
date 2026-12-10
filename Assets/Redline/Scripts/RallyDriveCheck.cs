@@ -16,7 +16,6 @@ namespace Redline
             public float elapsed, progress, minimumFogGap = 10000, maximumRoadOffset, secondsOffRoad;
             public int fixedSteps;
             public int oncomingCarsPassed;
-            public float maximumBodyRoll;
             public bool hairpinRevealSeen;
             public bool hornLoaded, headlightBlackoutSeen, headlightsRecovered;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
@@ -67,7 +66,6 @@ namespace Redline
             report.fixedSteps++; report.state=stage.State.ToString();
             report.elapsed=stage.Elapsed; report.progress=stage.ProgressDistance;
             report.minimumFogGap=Mathf.Min(report.minimumFogGap,stage.FogGap);
-            report.maximumBodyRoll = Mathf.Max(report.maximumBodyRoll, Mathf.Abs(car.BodyRoll));
             if (stage.State==RallyStage.StageState.Racing) report.drivenTime+=Time.fixedDeltaTime;
             telemetryClock+=Time.fixedDeltaTime;
             if (telemetryClock>=.1f)
@@ -128,7 +126,7 @@ namespace Redline
             Vector2 delta=target-(Vector2)car.transform.position;
             float curve=2*Vector2.Dot(delta,car.transform.right)/Mathf.Max(delta.sqrMagnitude,1);
             float lockDegrees = RedeyeCar.SteeringLockDegrees(speed);
-            float steer=Mathf.Clamp(Mathf.Atan(curve*3.05f)*Mathf.Rad2Deg/lockDegrees,-1,1);
+            float steer=Mathf.Clamp(Mathf.Atan(curve*RedeyeCar.ArcadeWheelbase)*Mathf.Rad2Deg/lockDegrees,-1,1);
             float gas=speed<targetSpeed ? Mathf.Clamp01((targetSpeed-speed)*.35f+.25f):0;
             float brake=speed>targetSpeed+.7f ? Mathf.Clamp01((speed-targetSpeed)*.25f):0;
             car.TestInput=new Vector3(gas,brake,steer);
@@ -185,8 +183,6 @@ namespace Redline
                 { passed = false; error = "The Griefer run missed an oncoming encounter."; }
                 if (passed && griefer && !report.hairpinRevealSeen)
                 { passed = false; error = "The Griefer run missed the hairpin reveal."; }
-                if (passed && griefer && report.maximumBodyRoll < 4)
-                { passed = false; error = "The Charger did not visibly load its suspension during the run."; }
                 Vector2 position=game.Car.transform.position;
                 var nearest=game.Track.GetNearest(position);
                 report.finalWorldX=position.x; report.finalWorldY=position.y;

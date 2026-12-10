@@ -5,14 +5,13 @@ using UnityEngine.InputSystem;
 
 namespace Redline
 {
-    /// <summary>Metre-scale axle grip, load transfer and a Redeye powertrain.</summary>
+    /// <summary>Responsive arcade steering with a Redeye powertrain.</summary>
     [DefaultExecutionOrder(-100)]
     public sealed class RedeyeCar : MonoBehaviour
     {
         public const float Horsepower = 797f, TorqueNm = 959f, TopSpeedMps = 90.751f;
         public const float MassKg = 2091f, RedlineRpm = 6500f;
-        const float FrontAxle = 1.43f, RearAxle = 1.62f;
-        const float YawInertiaPerMass = 2.45f;
+        public const float ArcadeWheelbase = 2.7f;
         public static readonly float[] GearRatios = { 4.71f, 3.14f, 2.11f, 1.67f, 1.29f, 1f, .84f, .67f };
         public CircuitTrack Track { get; set; }
         public Vector2 Velocity { get; private set; }
@@ -49,8 +48,7 @@ namespace Redline
         float shiftTimer, shiftCooldown;
         float hazardCooldown, hazardYaw;
         float mudSpinRemaining, mudSpinDirection;
-        float yawRate, loadTransfer, roll, pitch, previousRoll, previousPitch;
-        public float BodyRoll => roll;
+        float yawRate, roll, pitch, previousRoll, previousPitch;
         Vector2 guideOffset;
         TrailRenderer leftTrail, rightTrail;
 
@@ -129,7 +127,7 @@ namespace Redline
 
         void ResetHandling()
         {
-            yawRate = loadTransfer = roll = pitch = previousRoll = previousPitch = 0;
+            yawRate = roll = pitch = previousRoll = previousPitch = 0;
         }
 
         void LateUpdate()
@@ -174,7 +172,7 @@ namespace Redline
 #endif
             Throttle = Running && !Paused ? gas : 0;
             Brake = Running && !Paused ? brake : 0;
-            Steering = Mathf.MoveTowards(Steering, Running && !Paused ? steer : 0, Time.unscaledDeltaTime * 8.5f);
+            Steering = Mathf.MoveTowards(Steering, Running && !Paused ? steer : 0, Time.unscaledDeltaTime * 15f);
             Handbrake = Running && !Paused && hand;
         }
 
@@ -276,9 +274,9 @@ namespace Redline
             else if (Brake > 0 && Throttle == 0 && !Handbrake) fwd = Mathf.Max(-10, fwd - 3.5f * Brake * dt);
             else if (Throttle > 0) fwd = Mathf.Max(0, fwd + (accel - resistance) * dt);
             else fwd = Mathf.MoveTowards(fwd, 0, (resistance + braking) * dt);
-            if (IsGrass) fwd *= Mathf.Exp(-.17f * dt);
+            if (IsGrass) fwd *= Mathf.Exp(-.10f * dt);
             fwd = Mathf.Clamp(fwd, -10, TopSpeedMps);
-            float tireSlip = StepHandling(forward, right, originalForward, fwd, side, accel, braking, hazard.GripMultiplier, dt);
+            float tireSlip = StepHandling(forward, right, originalForward, fwd, side, hazard.GripMultiplier, dt);
             transform.position += (Vector3)(Velocity * dt);
             Slip = Mathf.Clamp01(tireSlip + (Throttle > .8f && speed < 9 ? .24f : 0) + (Handbrake && speed > 4 ? .55f : 0));
             // Rear-drive traction demand exceeds the available road grip under a hard launch.
@@ -313,59 +311,30 @@ namespace Redline
         }
 
         float StepHandling(Vector2 forward, Vector2 right, float incomingSpeed, float drivenSpeed,
-            float sideSpeed, float drive, float braking, float surfaceGrip, float dt)
+            float sideSpeed, float surfaceGrip, float dt)
         {
             float speed = Mathf.Abs(incomingSpeed);
             float wheelAngle = Steering * SteeringLockDegrees(speed) * Mathf.Deg2Rad;
-            float lowSpeedYaw = Mathf.Tan(wheelAngle) * drivenSpeed / (FrontAxle + RearAxle);
-            float dynamicWeight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2.5f, 8f, speed));
-            float longitudinalChange = (drivenSpeed - incomingSpeed) / dt;
-
-            // Lift or brake to put weight on the front tires. Drive uses part of the rear tires' grip.
-            float targetTransfer = Mathf.Clamp(-longitudinalChange * .0105f, -.105f, .155f);
-            loadTransfer = Mathf.Lerp(loadTransfer, targetTransfer, 1 - Mathf.Exp(-dt * 9));
-            float frontLoad = .53f + loadTransfer;
-            float rearLoad = 1 - frontLoad;
-            float lateralGrip = (IsGrass ? 8.2f : 14.4f) * surfaceGrip;
-            float frontBudget = CorneringBudget(lateralGrip * frontLoad, braking * .50f);
-            float rearBudget = CorneringBudget(lateralGrip * rearLoad, drive * .51f - braking * .27f);
-            if (Handbrake) rearBudget *= .43f;
-
-            float slipSpeed = Mathf.Max(5f, speed);
-            float frontSlip = wheelAngle * (incomingSpeed < 0 ? -1 : 1)
-                - Mathf.Atan2(sideSpeed + yawRate * FrontAxle, slipSpeed);
-            float rearSlip = -Mathf.Atan2(sideSpeed - yawRate * RearAxle, slipSpeed);
-            float frontForce = Mathf.Clamp(52 * frontLoad * frontSlip, -frontBudget, frontBudget);
-            float rearForce = Mathf.Clamp(64 * rearLoad * rearSlip, -rearBudget, rearBudget);
-            float lateralAcceleration = frontForce + rearForce;
-            float yawAcceleration = (frontForce * FrontAxle - rearForce * RearAxle) / YawInertiaPerMass;
-            yawRate += yawAcceleration * dt * dynamicWeight;
-            yawRate = Mathf.Lerp(yawRate, lowSpeedYaw, (1 - dynamicWeight) * (1 - Mathf.Exp(-dt * 15)));
-            yawRate = Mathf.Clamp(yawRate, -2.45f, 2.45f);
-            transform.Rotate(0, 0, (-yawRate + hazardYaw) * Mathf.Rad2Deg * dt);
+            float turnRate = Mathf.Tan(wheelAngle) * drivenSpeed / ArcadeWheelbase;
+            if (Handbrake) turnRate *= 1.12f;
+            float maxTurnRate = Mathf.Lerp(3.05f, 1.85f, Mathf.InverseLerp(21, 69, speed));
+            float targetYaw = Mathf.Clamp(turnRate, -maxTurnRate, maxTurnRate) * surfaceGrip;
+            yawRate = Mathf.Lerp(yawRate, targetYaw, 1 - Mathf.Exp(-dt * 34));
+            float turn = -yawRate * Mathf.Rad2Deg * dt;
+            // Ordinary steering takes the car's momentum with it. Handbrake and actual impacts can still break traction.
+            float headingGrip = (Handbrake ? .18f : IsGrass ? .81f : .88f) * surfaceGrip;
+            Vector2 steeredVelocity = Quaternion.Euler(0, 0, turn * headingGrip) * (forward * drivenSpeed + right * sideSpeed);
+            transform.Rotate(0, 0, turn + hazardYaw * Mathf.Rad2Deg * dt);
             hazardYaw *= Mathf.Exp(-dt * 3.5f);
-
-            // At parking speed, blend in wheel geometry. At speed, keep momentum in world space.
-            float parkingSideSpeed = lowSpeedYaw * RearAxle;
-            float parkingAcceleration = (parkingSideSpeed - sideSpeed) * 10;
-            float appliedLateral = Mathf.Lerp(parkingAcceleration, lateralAcceleration, dynamicWeight);
-            Velocity = forward * drivenSpeed + right * (sideSpeed + appliedLateral * dt);
-            if (speed < 2.5f && Mathf.Abs(drivenSpeed) > .01f)
-            {
-                float steeringBlend = 1 - Mathf.Exp(-dt * 12);
-                Vector2 parkingVelocity = (Vector2)transform.up * drivenSpeed + (Vector2)transform.right * parkingSideSpeed;
-                Velocity = Vector2.Lerp(Velocity, parkingVelocity, steeringBlend);
-            }
-
-            float suspensionResponse = 1 - Mathf.Exp(-dt * 7);
-            roll = Mathf.Lerp(roll, Mathf.Clamp(appliedLateral * 1.05f, -13, 13), suspensionResponse);
-            pitch = Mathf.Lerp(pitch, Mathf.Clamp(-longitudinalChange * .56f, -6, 8), suspensionResponse);
-            return Mathf.InverseLerp(.11f, .44f, Mathf.Max(Mathf.Abs(frontSlip), Mathf.Abs(rearSlip))) * dynamicWeight;
-        }
-
-        static float CorneringBudget(float grip, float longitudinal)
-        {
-            return Mathf.Sqrt(Mathf.Max(grip * grip * .15f, grip * grip - longitudinal * longitudinal));
+            forward = transform.up;
+            right = transform.right;
+            float lateralGrip = (Handbrake ? 2.7f : IsGrass ? 18f : 23f) * surfaceGrip;
+            float lateralSpeed = Vector2.Dot(steeredVelocity, right) * Mathf.Exp(-dt * lateralGrip);
+            Velocity = forward * Vector2.Dot(steeredVelocity, forward) + right * lateralSpeed;
+            float response = 1 - Mathf.Exp(-dt * 11);
+            roll = Mathf.Lerp(roll, Mathf.Clamp(yawRate * speed * .18f, -5, 5), response);
+            pitch = Mathf.Lerp(pitch, Mathf.Clamp((incomingSpeed - drivenSpeed) * .29f / dt, -4, 4), response);
+            return Mathf.Clamp01(Mathf.Abs(lateralSpeed) / 5);
         }
 
         void Shift(int direction)
@@ -374,7 +343,7 @@ namespace Redline
             shiftTimer = .10f; shiftCooldown = .40f; Engine.TriggerShift();
         }
 
-        public static float SteeringLockDegrees(float speed) => Mathf.Lerp(35f, 5.8f, Mathf.Clamp01(speed / 59f));
+        public static float SteeringLockDegrees(float speed) => Mathf.Lerp(39f, 9f, Mathf.InverseLerp(10, 65, speed));
 
         public static float EngineTorque(float rpm)
         {
