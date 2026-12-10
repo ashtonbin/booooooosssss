@@ -23,7 +23,7 @@ namespace Redline
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
-        Material bodyMaterial, lampMaterial;
+        Material bodyMaterial, lampMaterial, headlampMaterial;
         GameObject lamps;
         Texture2D glowTexture;
         Sprite glowSprite;
@@ -42,6 +42,7 @@ namespace Redline
             bodyMaterial.SetFloat("_NightEmission", .48f);
             lampMaterial = new Material(shader) { name = "Contained warm headlamp lenses" };
             lampMaterial.SetFloat("_NightEmission", .95f);
+            headlampMaterial = new Material(lampMaterial);
             MakeLamps();
             SetEnabled(false);
         }
@@ -88,9 +89,8 @@ namespace Redline
             lamp.transform.localScale = new Vector3(.40f, .42f, 1);
             var renderer = lamp.AddComponent<SpriteRenderer>();
             renderer.sprite = glowSprite;
-            renderer.sharedMaterial = lampMaterial;
+            renderer.sharedMaterial = headlampMaterial;
             renderer.flipX = side > 0;
-            renderer.color = new Color(1, .97f, .81f, .78f);
             renderer.sortingOrder = 12;
         }
 
@@ -100,7 +100,12 @@ namespace Redline
             Shader.SetGlobalFloat(NightId, value ? 1 : 0);
             bool griefer = value && game.Track.IsGriefer;
             Shader.SetGlobalFloat(GrieferId, griefer ? 1 : 0);
-            if (lamps) lamps.SetActive(value);
+            if (lamps)
+            {
+                lamps.SetActive(value);
+                headlampMaterial.SetColor("_Color", griefer
+                    ? new Color(1, .035f, .018f, .88f) : new Color(1, .97f, .81f, .78f));
+            }
             if (carRenderers != null)
                 for (int i = 0; i < carRenderers.Length; i++)
                     if (carRenderers[i]) carRenderers[i].sharedMaterial = value
@@ -167,6 +172,7 @@ namespace Redline
             if (lamps) Destroy(lamps);
             if (bodyMaterial) Destroy(bodyMaterial);
             if (lampMaterial) Destroy(lampMaterial);
+            if (headlampMaterial) Destroy(headlampMaterial);
             if (glowSprite) Destroy(glowSprite);
             if (glowTexture) Destroy(glowTexture);
         }

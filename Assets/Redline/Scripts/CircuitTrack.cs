@@ -79,7 +79,7 @@ namespace Redline
             built = true;
             IsRally = true;
             IsGriefer = griefer;
-            roadHalfWidth = griefer ? 6 : 7f;
+            roadHalfWidth = griefer ? 8.25f : 7f;
             sidewalkWidth = griefer ? .55f : 1f;
             // Alternating technical sections, short straights, S bends and four
             // return hairpins. Separate road legs never cross or overlap.

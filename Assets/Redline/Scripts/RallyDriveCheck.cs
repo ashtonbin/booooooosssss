@@ -15,6 +15,7 @@ namespace Redline
             public string state, error;
             public float elapsed, progress, minimumFogGap = 10000, maximumRoadOffset, secondsOffRoad;
             public int fixedSteps;
+            public int oncomingCarsPassed;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
             public int loadedSamples, telemetrySamples;
             public float worstOffsetAtDistance, finalWorldX, finalWorldY, finalRoadDistance;
@@ -30,6 +31,7 @@ namespace Redline
         double loadedRpmSum;
         bool griefer;
         bool capturedChase;
+        bool capturedTraffic;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Launch()
@@ -110,6 +112,13 @@ namespace Redline
             float aim=Mathf.Clamp(speed*.55f+6,9,29);
             var targetRoad=game.Track.GetAtDistance(along+aim);
             float lateral=stage.Hazards?stage.Hazards.SafeLateralOffsetAt(along+aim):0;
+            if (stage.Traffic && stage.Traffic.Gap < 90 && stage.Traffic.Gap > -20)
+            {
+                float approach = Mathf.InverseLerp(90, 40, stage.Traffic.Gap);
+                float release = Mathf.InverseLerp(-20, -5, stage.Traffic.Gap);
+                float escapeOffset = stage.Traffic.EscapeSide == "left" ? -4.1f : 4.1f;
+                lateral = Mathf.Lerp(lateral, escapeOffset, approach * release);
+            }
             Vector2 target=targetRoad.point+new Vector2(targetRoad.tangent.y,-targetRoad.tangent.x)*lateral;
             Vector2 delta=target-(Vector2)car.transform.position;
             float curve=2*Vector2.Dot(delta,car.transform.right)/Mathf.Max(delta.sqrMagnitude,1);
@@ -122,6 +131,11 @@ namespace Redline
 
         void Update()
         {
+            if (griefer && !capturedTraffic && game && game.Rally.Traffic && game.Rally.Traffic.Gap < 28)
+            {
+                capturedTraffic = true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "oncoming.png"));
+            }
             if (griefer && !capturedChase && game && game.Rally.Elapsed > 3 && game.Rally.FogGap < 31)
             {
                 capturedChase = true;
@@ -136,6 +150,9 @@ namespace Redline
             { passed=false; error="The drive did not contain enough sustained loaded engine samples."; }
             if(game && game.Car && game.Track)
             {
+                report.oncomingCarsPassed = game.Rally.Traffic ? game.Rally.Traffic.PassedCount : 0;
+                if (passed && griefer && report.oncomingCarsPassed < 8)
+                { passed = false; error = "The Griefer run missed an oncoming encounter."; }
                 Vector2 position=game.Car.transform.position;
                 var nearest=game.Track.GetNearest(position);
                 report.finalWorldX=position.x; report.finalWorldY=position.y;

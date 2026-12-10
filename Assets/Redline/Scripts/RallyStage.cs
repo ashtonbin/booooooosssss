@@ -30,6 +30,7 @@ namespace Redline
         public string NextTurnText { get; private set; } = "STRAIGHT";
         public float NextTurnDistance { get; private set; }
         public RallyHazards Hazards { get; private set; }
+        public GrieferTraffic Traffic { get; private set; }
         RedlineBootstrap game;
         float routeDistance, finishHold, fade, warningFlash, roadClearUntil;
         int warningIndex = -1;
@@ -49,6 +50,12 @@ namespace Redline
                 Hazards.Initialize(game.Track);
             }
             game.Car.Hazards = Hazards;
+            Traffic = null;
+            if (game.Track.IsGriefer)
+            {
+                Traffic = game.Track.gameObject.AddComponent<GrieferTraffic>();
+                Traffic.Initialize(game.Track);
+            }
             BuildNotes(); ResetStage();
         }
 
@@ -61,6 +68,7 @@ namespace Redline
             RestrictedSecondsRemaining = ReturnTime; warningIndex = -1; warningFlash = roadClearUntil = 0;
             game.Car.Visual.gameObject.SetActive(true);
             CrashBurst.ClearAll();
+            if (Traffic) Traffic.ResetTraffic();
             game.Car.HoldForThrottle = game.IsRally;
             if (game.Atmosphere) game.Atmosphere.SetFog(FogDistance, game.IsRally);
             UpdateNote();
@@ -122,18 +130,25 @@ namespace Redline
                 }
                 float fogSpeed = 2f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
                 if (game.Track.IsGriefer)
-                    fogSpeed = 12.5f + Mathf.Clamp((FogGap - 24) * .30f, 0, 16);
+                    fogSpeed = 13.15f + Mathf.Clamp((FogGap - 22) * .30f, 0, 17);
+                if (Traffic && Traffic.Step(routeDistance, game.Car.transform.position, game.Car.Velocity, surface, dt))
+                {
+                    Crash();
+                    return;
+                }
                 FogDistance += fogSpeed * dt;
                 game.Atmosphere.SetFog(FogDistance, true);
                 UpdateNote();
                 if (FogGap <= 6)
                 {
                     State = StageState.Caught; game.Car.Running = false; game.Car.Engine.SetPaused(true);
+                    if (Traffic) Traffic.StopTraffic();
                 }
                 else if (ProgressDistance > game.Track.Length - 85 && surface.distance < game.Track.roadHalfWidth + 3
                     && Vector2.Distance(game.Car.transform.position, Hazards.TunnelEntrance) < 24)
                 {
                     State = StageState.Tunnel;
+                    if (Traffic) Traffic.StopTraffic();
                     CurrentNote = "TUNNEL — YOU'RE SAFE";
                     game.Car.BeginTunnelDrive(distance);
                 }
@@ -155,6 +170,7 @@ namespace Redline
         void Crash()
         {
             CrashBurst.Create(game.Car.RenderPosition);
+            if (Traffic) Traffic.StopTraffic();
             State = StageState.Crashed;
             crashTime = Time.unscaledTime;
             game.Car.Visual.gameObject.SetActive(false);
@@ -310,7 +326,11 @@ namespace Redline
         void DrawPaceCard()
         {
             string instruction=State==StageState.WaitingForThrottle ? "press the gas to start" : State==StageState.Tunnel ? "tunnel - you're safe" : HazardWarningActive ? HazardWarningText.ToLower()+" - "+Mathf.CeilToInt(HazardWarningDistance)+" m" : CurrentNote.ToLower()+" - "+Mathf.CeilToInt(NoteDistance)+" m";
-            Type(new Rect(250,30,1100,40),instruction,25,Color.white,false);
+            bool trafficWarning = State == StageState.Racing && Traffic && Traffic.WarningActive;
+            if (trafficWarning)
+                instruction = "oncoming car / keep " + Traffic.EscapeSide + " - " + Mathf.CeilToInt(Traffic.Gap) + " m";
+            Type(new Rect(250,30,1100,40), instruction, trafficWarning ? 30 : 25,
+                trafficWarning ? new Color(1, .30f, .23f) : Color.white, trafficWarning);
             if(State==StageState.Racing)
             {
                 float danger=Mathf.InverseLerp(100,8,FogGap);

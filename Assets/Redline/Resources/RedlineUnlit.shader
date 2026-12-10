@@ -66,7 +66,7 @@ Shader "Redline/Unlit"
                         float bands = .5 + .5 * sin(input.world.x * .052 + input.world.y * .035 + _RallyFog.w * .42
                             + sin(input.world.y * .069 - _RallyFog.w * .19));
                         half3 ambient = half3(.31, .105, .125) * (.66 + .34 * bands);
-                        half3 ground = shade * (ambient + half3(.72, .62, .54) * light);
+                        half3 ground = shade * (ambient + half3(1.15, .15, .09) * light);
                         float pursuit = 1 - smoothstep(12, 61, distance(input.world, _RallyFog.xy));
                         ground += shade * half3(.20, .014, .019) * pursuit;
                         float2 screen = input.positionCS.xy / _ScaledScreenParams.xy * 2 - 1;

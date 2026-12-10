@@ -52,7 +52,9 @@ namespace Redline
                 float side = (i & 1) == 0 ? 1 : -1;
                 float lateral = side * (kind == 0 ? 1.5f : kind == 1 ? 1.55f : 1.7f);
                 float fraction = track.IsGriefer ? .045f + i * .045f + (i % 4 == 2 ? .013f : 0) : .035f + i * .039f;
-                Add(track.Length * fraction, lateral, kind);
+                float distance = track.Length * fraction;
+                if (!track.IsGriefer || !GrieferTraffic.IsTrafficZone(distance))
+                    Add(distance, lateral, kind);
             }
             HazardPositions = new Vector2[hazards.Count];
             HazardDistances = new float[hazards.Count]; HazardLabels = new string[hazards.Count];
@@ -73,6 +75,7 @@ namespace Redline
         {
             var markerLight = new Material(material);
             markerLight.SetFloat("_NightEmission", 1);
+            markerLight.SetColor("_Color", new Color(1, .10f, .08f, .95f));
             owned.Add(markerLight);
             foreach (float progress in new[] { .145f, .28f, .43f, .56f, .71f, .86f })
             {
@@ -84,7 +87,7 @@ namespace Redline
                     Draw("Red road flare spill", glow, position, road.tangent, new Vector2(16, 23),
                         new Color(.79f, .016f, .027f, .48f), 4);
                     Draw("Red road flare", glow, position, road.tangent, new Vector2(.85f, 2.2f),
-                        new Color(1, .1f, .08f, .95f), 6).sharedMaterial = markerLight;
+                        Color.white, 6).sharedMaterial = markerLight;
                 }
             }
         }
@@ -150,8 +153,9 @@ namespace Redline
                     new Vector2(2.4f, 46), new Color(.48f,.49f,.49f), 18);
                 Draw("Tunnel entrance pillar", slab, entry.point + r * (side * (halfWidth + 1.2f)), f,
                     new Vector2(3, 4), new Color(.59f,.59f,.54f), 19);
-                Draw("Warm tunnel marker", glow, entry.point - f * 1.2f + r * (side * (halfWidth + .3f)), f,
-                    new Vector2(1, 1.8f), new Color(1,.84f,.49f,.9f), 21, true);
+                Color marker = track.IsGriefer ? new Color(1, .045f, .025f, .95f) : new Color(1,.84f,.49f,.9f);
+                Draw("Tunnel marker", glow, entry.point - f * 1.2f + r * (side * (halfWidth + .3f)), f,
+                    new Vector2(1, 1.8f), marker, 21, true);
             }
             // The car is visibly swallowed by the roof during its guided finish.
             Draw("Tunnel roof", slab, entry.point + f * 27, f, new Vector2(halfWidth * 2 + 5, 36), new Color(.20f,.23f,.25f), 20);
@@ -169,6 +173,8 @@ namespace Redline
             if (emissive)
             {
                 var lamp = new Material(material); lamp.SetFloat("_NightEmission", 1); owned.Add(lamp);
+                lamp.SetColor("_Color", tint);
+                renderer.color = Color.white;
                 renderer.sharedMaterial = lamp;
             }
             return renderer;
