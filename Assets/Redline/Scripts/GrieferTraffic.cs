@@ -5,15 +5,20 @@ namespace Redline
     /// <summary>One oncoming car at a time, with a fixed escape side and a limited lateral lunge.</summary>
     public sealed class GrieferTraffic : MonoBehaviour
     {
-        static readonly float[] Encounters = { 118, 335, 555, 780, 998, 1218, 1435, 1648 };
+        static readonly float[] Encounters = { 118, 335, 635, 780, 998, 1218, 1435, 1648 };
         const float SpawnLead = 112;
+        const float SquealRange = 102;
         const float WarningRange = 90;
         const float BaseOffset = 3.7f;
         const float MaxLunge = 2.3f;
         const float LateralSpeed = 4.4f;
 
         CircuitTrack track;
+        RedlineBootstrap game;
         ChargerVisual car;
+        AudioSource tireWarning;
+        AudioClip tireSqueal;
+        bool warningPaused, warningPlayed;
         Material paint, lamps;
         Texture2D lensTexture;
         Sprite lens;
@@ -36,6 +41,7 @@ namespace Redline
         public void Initialize(CircuitTrack road)
         {
             track = road;
+            game = road.GetComponentInParent<RedlineBootstrap>();
             car = ChargerVisual.Create(transform);
             car.name = "Oncoming griefer car";
             Shader shader = Resources.Load<Shader>("RedlineUnlit");
@@ -69,6 +75,12 @@ namespace Redline
                 light.sharedMaterial = lamps;
                 light.sortingOrder = 13;
             }
+            tireSqueal = BuildTireSqueal();
+            tireWarning = gameObject.AddComponent<AudioSource>();
+            tireWarning.playOnAwake = false;
+            tireWarning.spatialBlend = 0;
+            tireWarning.priority = 96;
+            tireWarning.clip = tireSqueal;
             ResetTraffic();
         }
 
@@ -82,6 +94,8 @@ namespace Redline
         {
             Gap = float.PositiveInfinity;
             if (car) car.gameObject.SetActive(false);
+            if (tireWarning) tireWarning.Stop();
+            warningPaused = false;
         }
 
         public bool Step(float playerDistance, Vector2 playerPosition, Vector2 playerVelocity,
@@ -96,6 +110,7 @@ namespace Redline
                 driveTime = yaw = 0;
                 speed = 17 + nextEncounter % 3 * 2;
                 nextEncounter++;
+                warningPlayed = false;
                 car.gameObject.SetActive(true);
                 PlaceCar();
             }
@@ -119,6 +134,11 @@ namespace Redline
             along -= speed * dt;
             Vector2 forward = PlaceCar();
             Gap = along - playerDistance;
+            if (!warningPlayed && Gap <= SquealRange)
+            {
+                warningPlayed = true;
+                PlayTireWarning(playerPosition);
+            }
 
             // Sweep the combined car footprint so fast opposing cars cannot pass through each other.
             var sideAxis = new Vector2(forward.y, -forward.x);
@@ -149,8 +169,73 @@ namespace Redline
             return forward;
         }
 
+        // The cue sounds from ahead before the oncoming car gets close enough to see clearly.
+        void PlayTireWarning(Vector2 playerPosition)
+        {
+            if (!tireWarning || !game) return;
+            tireWarning.panStereo = Mathf.Clamp((position.x - playerPosition.x) / 55f, -.46f, .46f);
+            tireWarning.pitch = laneSide > 0 ? 1.035f : .965f;
+            tireWarning.volume = game.Muted ? 0 : game.Master * .57f;
+            tireWarning.Play();
+        }
+
+        void Update()
+        {
+            if (!tireWarning || !game) return;
+            if (!game.Started)
+            {
+                if (tireWarning.isPlaying || warningPaused) StopTraffic();
+                return;
+            }
+            tireWarning.volume = game.Muted ? 0 : game.Master * .57f;
+            if (game.Paused && tireWarning.isPlaying)
+            {
+                tireWarning.Pause();
+                warningPaused = true;
+            }
+            else if (!game.Paused && warningPaused)
+            {
+                tireWarning.UnPause();
+                warningPaused = false;
+            }
+        }
+
+        static AudioClip BuildTireSqueal()
+        {
+            const int rate = 24000;
+            const float length = .86f;
+            var samples = new float[Mathf.RoundToInt(rate * length)];
+            float phase = 0, slowerPhase = 0, fastNoise = 0, slowNoise = 0;
+            uint state = 9247;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)rate;
+                float rise = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .14f));
+                float release = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.30f, length, t));
+                float pitch = 680 + 430 * rise - 355 * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.31f, length, t));
+                pitch += 47 * Mathf.Sin(t * 63) + 21 * Mathf.Sin(t * 107);
+                phase += pitch * (2 * Mathf.PI / rate);
+                slowerPhase += pitch * .64f * (2 * Mathf.PI / rate);
+
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                float noise = (state & 65535) / 32768f - 1;
+                fastNoise += (noise - fastNoise) * .42f;
+                slowNoise += (noise - slowNoise) * .07f;
+                float scrub = (fastNoise - slowNoise) * .24f;
+                float squeal = Mathf.Sin(phase) * .49f + Mathf.Sin(phase * 2) * .14f
+                    + Mathf.Sin(slowerPhase + 1.5f) * .16f + scrub;
+                samples[i] = Mathf.Clamp(squeal * rise * release * (.82f + .18f * Mathf.Sin(t * 111)), -.78f, .78f);
+            }
+            var clip = AudioClip.Create("Oncoming tires", samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         void OnDestroy()
         {
+            if (tireSqueal) Destroy(tireSqueal);
             if (paint) Destroy(paint);
             if (lamps) Destroy(lamps);
             if (lens) Destroy(lens);

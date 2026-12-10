@@ -24,6 +24,7 @@ namespace Redline
         volatile float targetLoad;
         volatile float targetSpeed;
         volatile float targetSlip;
+        volatile float targetTunnelRoom;
         volatile bool paused;
         int shiftSerial;
         HellcatDsp synth;
@@ -31,6 +32,9 @@ namespace Redline
         AudioSource source;
         AudioClip carrier;
         long renderedFrames;
+        float[] tunnelDelay;
+        int tunnelWrite, earlyDelay, sideDelay, lateDelay;
+        float tunnelMix, roomLow, roomSlew, roomLowPass;
         volatile float lastBlockPeak;
         public long RenderedFrames => Interlocked.Read(ref renderedFrames);
         public float LastBlockPeak => lastBlockPeak;
@@ -41,8 +45,15 @@ namespace Redline
         void Awake()
         {
             int rate = AudioSettings.outputSampleRate;
-            synth = new HellcatDsp(rate > 0 ? rate : 48000);
-            LoadRecording(rate > 0 ? rate : 48000);
+            if (rate <= 0) rate = 48000;
+            synth = new HellcatDsp(rate);
+            LoadRecording(rate);
+            earlyDelay = (int)(rate * .044f);
+            sideDelay = (int)(rate * .087f);
+            lateDelay = (int)(rate * .153f);
+            tunnelDelay = new float[lateDelay + 1];
+            roomSlew = 1 - (float)System.Math.Exp(-1.0 / (.065 * rate));
+            roomLowPass = 1 - (float)System.Math.Exp(-2 * System.Math.PI * 790 / rate);
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
@@ -51,7 +62,7 @@ namespace Redline
             source.volume = 1f;
             source.loop = true;
             // A looping silent carrier keeps OnAudioFilterRead running on every platform.
-            carrier = AudioClip.Create("V8 procedural audio carrier", 2048, 2, rate > 0 ? rate : 48000, false);
+            carrier = AudioClip.Create("V8 procedural audio carrier", 2048, 2, rate, false);
             source.clip = carrier;
             source.Play();
         }
@@ -103,6 +114,7 @@ namespace Redline
 
         public void TriggerShift() { Interlocked.Increment(ref shiftSerial); }
         public void SetPaused(bool value) { paused = value; }
+        public void SetTunnelAcoustics(float amount) { targetTunnelRoom = Mathf.Clamp01(amount); }
 
         void OnAudioFilterRead(float[] data, int channels)
         {
@@ -119,13 +131,60 @@ namespace Redline
                     targetSlip, master, RumbleVolume, WhineVolume, paused, Volatile.Read(ref shiftSerial));
             float peak = 0;
             float engineVolume = EngineVolume;
-            for (int i = 0; i < data.Length; i++)
+            float roomGoal = paused || Muted ? 0 : targetTunnelRoom;
+            if (channels > 0 && (roomGoal > 0 || tunnelMix > .0001f))
             {
-                data[i] *= engineVolume;
-                peak = System.Math.Max(peak, System.Math.Abs(data[i]));
+                peak = ApplyTunnelRoom(data, channels, engineVolume, roomGoal);
+            }
+            else
+            {
+                for (int i = 0; i < data.Length; i++)
+                {
+                    data[i] *= engineVolume;
+                    peak = System.Math.Max(peak, System.Math.Abs(data[i]));
+                }
             }
             lastBlockPeak = peak;
             if (channels > 0) Interlocked.Add(ref renderedFrames, data.Length / channels);
+        }
+
+        float ApplyTunnelRoom(float[] data, int channels, float engineVolume, float roomGoal)
+        {
+            // Short, damped reflections off each wall and the longer tunnel behind the car.
+            // The filter runs on the existing engine signal before the Hellcat volume control.
+            float peak = 0;
+            int frames = data.Length / channels;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                int index = frame * channels;
+                float dry = 0;
+                for (int channel = 0; channel < channels; channel++) dry += data[index + channel];
+                dry /= channels;
+                tunnelMix += (roomGoal - tunnelMix) * roomSlew;
+                roomLow += (dry - roomLow) * roomLowPass;
+                float early = ReadTunnelDelay(earlyDelay);
+                float side = ReadTunnelDelay(sideDelay);
+                float late = ReadTunnelDelay(lateDelay);
+                tunnelDelay[tunnelWrite] = roomLow * tunnelMix + late * .23f;
+                if (++tunnelWrite == tunnelDelay.Length) tunnelWrite = 0;
+                for (int channel = 0; channel < channels; channel++)
+                {
+                    float reflection = channels == 1 ? .20f * (early + side)
+                        : channel % 2 == 0 ? .27f * early + .13f * side : .13f * early + .27f * side;
+                    float sample = data[index + channel] * (1 - .22f * tunnelMix)
+                        + (reflection + .17f * late) * tunnelMix;
+                    sample = System.Math.Max(-1f, System.Math.Min(1f, sample)) * engineVolume;
+                    data[index + channel] = sample;
+                    peak = System.Math.Max(peak, System.Math.Abs(sample));
+                }
+            }
+            return peak;
+        }
+
+        float ReadTunnelDelay(int delay)
+        {
+            int tap = tunnelWrite - delay;
+            return tunnelDelay[tap >= 0 ? tap : tap + tunnelDelay.Length];
         }
 
         void OnDestroy()

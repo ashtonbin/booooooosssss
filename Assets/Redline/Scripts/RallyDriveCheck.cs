@@ -16,6 +16,7 @@ namespace Redline
             public float elapsed, progress, minimumFogGap = 10000, maximumRoadOffset, secondsOffRoad;
             public int fixedSteps;
             public int oncomingCarsPassed;
+            public bool hairpinRevealSeen;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
             public int loadedSamples, telemetrySamples;
             public float worstOffsetAtDistance, finalWorldX, finalWorldY, finalRoadDistance;
@@ -32,6 +33,7 @@ namespace Redline
         bool griefer;
         bool capturedChase;
         bool capturedTraffic;
+        bool capturedShelter;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Launch()
@@ -131,6 +133,17 @@ namespace Redline
 
         void Update()
         {
+            if (griefer && !report.hairpinRevealSeen && game && game.HairpinReveal > .92f)
+            {
+                report.hairpinRevealSeen = true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "hairpin-reveal.png"));
+            }
+            if (griefer && !capturedShelter && game && game.Rally.State == RallyStage.StageState.Tunnel
+                && game.Car.GuidedDistance > game.Track.Length - 48)
+            {
+                capturedShelter = true;
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "tunnel-shelter.png"));
+            }
             if (griefer && !capturedTraffic && game && game.Rally.Traffic && game.Rally.Traffic.Gap < 28)
             {
                 capturedTraffic = true;
@@ -153,6 +166,8 @@ namespace Redline
                 report.oncomingCarsPassed = game.Rally.Traffic ? game.Rally.Traffic.PassedCount : 0;
                 if (passed && griefer && report.oncomingCarsPassed < 8)
                 { passed = false; error = "The Griefer run missed an oncoming encounter."; }
+                if (passed && griefer && !report.hairpinRevealSeen)
+                { passed = false; error = "The Griefer run missed the hairpin reveal."; }
                 Vector2 position=game.Car.transform.position;
                 var nearest=game.Track.GetNearest(position);
                 report.finalWorldX=position.x; report.finalWorldY=position.y;

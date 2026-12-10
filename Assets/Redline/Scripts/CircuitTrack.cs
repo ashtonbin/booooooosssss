@@ -15,6 +15,17 @@ namespace Redline
         public bool IsRally { get; private set; }
         public bool IsGriefer { get; private set; }
 
+        // The first hairpin gets its own lighting beat, with clear road on either side.
+        public bool IsGrieferRevealZone(float distance) => IsGriefer && distance >= 544 && distance <= 641;
+
+        public float GrieferRevealWeight(float distance)
+        {
+            if (!IsGrieferRevealZone(distance)) return 0;
+            float entry = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(554, 586, distance));
+            float exit = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(638, 609, distance));
+            return entry * exit;
+        }
+
         public struct Surface
         {
             public float distance;

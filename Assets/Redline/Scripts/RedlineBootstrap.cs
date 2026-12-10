@@ -16,6 +16,8 @@ namespace Redline
         public RallyStage Rally { get; private set; }
         public NightAtmosphere Atmosphere { get; private set; }
         public bool IsRally => Track && Track.IsRally;
+        public float HairpinReveal => Started && !Overview && Track && Rally && Rally.State == RallyStage.StageState.Racing
+            ? Track.GrieferRevealWeight(Rally.ProgressDistance) : 0;
         public bool Started { get; private set; }
         public bool Paused { get; private set; }
         public bool Overview { get; private set; }
@@ -226,9 +228,17 @@ namespace Redline
         void LateUpdate()
         {
             if (!Car || !View) return;
+            float reveal = HairpinReveal;
             float targetSize = Overview ? Mathf.Max(Track.Bounds.size.y * .56f, Track.Bounds.size.x / View.aspect * .56f) : Mathf.Lerp(26, 38, Car.SpeedMph / 203f);
+            targetSize += 5 * reveal;
             View.orthographicSize = Mathf.Lerp(View.orthographicSize, targetSize, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 5));
             Vector3 target = Overview ? Track.Bounds.center : Car.RenderPosition + (Vector3)(Car.Velocity * .5f);
+            if (reveal > 0 && Atmosphere)
+            {
+                // Keep the car and the real road-following pursuer in the same shot.
+                Vector2 towardGriefer = Atmosphere.FogWorldPosition - (Vector2)target;
+                target += (Vector3)Vector2.ClampMagnitude(towardGriefer * reveal * .32f, 11);
+            }
             target.z = -10;
             View.transform.position = Vector3.SmoothDamp(View.transform.position, target, ref cameraVelocity, Overview ? .24f : .16f, Mathf.Infinity, Time.unscaledDeltaTime);
         }

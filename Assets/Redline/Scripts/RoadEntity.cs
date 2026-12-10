@@ -27,7 +27,8 @@ namespace Redline
         GameObject mistFront;
         Material mistMaterial;
         Material mistFrontMaterial;
-        AudioSource presence;
+        AudioSource presence, rattle;
+        AudioClip rattleLoop;
         public float Proximity { get; private set; }
         public float PresenceVolume => presence ? presence.volume : 0;
         public bool ArtworkLoaded { get; private set; }
@@ -67,6 +68,7 @@ namespace Redline
 
         public void RefreshArtwork()
         {
+            if (game.Track.IsGriefer && !rattle) PrepareRattle();
             bool griefer = game.Track.IsGriefer || originalSelected;
             if (material && griefer == useOriginalArtwork) return;
             useOriginalArtwork = griefer;
@@ -137,6 +139,76 @@ namespace Redline
             renderer.sortingOrder = sortingOrder;
             return layer;
         }
+
+        void PrepareRattle()
+        {
+            const int sampleRate = 24000;
+            const int samples = sampleRate * 4;
+            var pcm = new float[samples];
+            float low = 0, high = 0;
+            // Repeat the same noise on the second pass so the filters are already warmed at the loop seam.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                uint noise = 0xe154a623;
+                for (int i = 0; i < samples; i++)
+                {
+                    noise ^= noise << 13;
+                    noise ^= noise >> 17;
+                    noise ^= noise << 5;
+                    float sample = (noise & 65535) / 32767.5f - 1;
+                    low += (sample - low) * .038f;
+                    high += (sample - high) * .34f;
+                    if (pass == 0) continue;
+                    float phase = i * (2 * Mathf.PI / samples);
+                    float flutter = .5f + .5f * Mathf.Sin(73 * phase + 1.7f * Mathf.Sin(11 * phase));
+                    float shudder = .54f + .46f * Mathf.Sin(13 * phase + Mathf.Sin(7 * phase));
+                    float metal = Mathf.Sin(1127 * phase + 2.1f * Mathf.Sin(167 * phase))
+                        + .63f * Mathf.Sin(1873 * phase + 1.8f * Mathf.Sin(237 * phase));
+                    float roughness = (high - low) * .94f + metal * .19f;
+                    pcm[i] = (roughness * (.16f + .84f * flutter * flutter) * shudder) * .85f;
+                }
+            }
+            rattleLoop = AudioClip.Create("Griefer close-range rattle", samples, 1, sampleRate, false);
+            rattleLoop.SetData(pcm, 0);
+            rattle = gameObject.AddComponent<AudioSource>();
+            rattle.playOnAwake = false;
+            rattle.loop = true;
+            rattle.spatialBlend = 0;
+            rattle.volume = 0;
+            rattle.clip = rattleLoop;
+            rattle.Play();
+        }
+
+        void UpdateChaseAudio(bool visible)
+        {
+            var rally = game.Rally;
+            bool grieferStage = game.Track.IsGriefer;
+            bool guidedEntry = grieferStage && rally.State == RallyStage.StageState.Tunnel;
+            float tunnelDepth = 0;
+            if (guidedEntry)
+            {
+                Vector2 tunnelForward = (rally.Hazards.TunnelEnd - rally.Hazards.TunnelEntrance).normalized;
+                tunnelDepth = Vector2.Dot((Vector2)game.Car.RenderPosition - rally.Hazards.TunnelEntrance, tunnelForward);
+            }
+            // The assisted drive begins outside the portal. Keep the chase audible until the car crosses it.
+            bool sheltered = guidedEntry && tunnelDepth >= 0;
+            bool audible = visible && !game.Paused && !game.Muted;
+            bool chasing = audible && (rally.State == RallyStage.StageState.Racing || (guidedEntry && !sheltered));
+            float room = audible && sheltered ? Mathf.Lerp(.52f, 1, Mathf.InverseLerp(0, 7, tunnelDepth)) : 0;
+            game.Car.Engine.SetTunnelAcoustics(room);
+
+            float bassReach = Mathf.InverseLerp(150, 8, rally.FogGap);
+            float level = useOriginalArtwork ? .65f + .34f * bassReach * bassReach : .11f + .21f * Proximity * Proximity;
+            float teeth = grieferStage && chasing ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(43, 10, rally.FogGap)) : 0;
+            float fade = 1 - Mathf.Exp(-Time.unscaledDeltaTime * (sheltered ? 25 : 5));
+            if (presence)
+            {
+                float goal = chasing ? level * (1 - .12f * teeth) * game.Master : 0;
+                presence.volume = Mathf.Lerp(presence.volume, goal, fade);
+            }
+            if (rattle) rattle.volume = Mathf.Lerp(rattle.volume, .47f * teeth * game.Master, fade);
+        }
+
         void LateUpdate()
         {
             if(!face || !material || !game.Rally) return;
@@ -145,11 +217,7 @@ namespace Redline
             if (mist) mist.SetActive(visible && useOriginalArtwork);
             if (mistFront) mistFront.SetActive(visible && useOriginalArtwork);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
-            float pressure = Proximity * Proximity;
-            float bassReach = Mathf.InverseLerp(150, 8, game.Rally.FogGap);
-            float level = useOriginalArtwork ? .65f + .34f * bassReach * bassReach : .11f + .21f * pressure;
-            if (!visible || game.Paused || game.Rally.State != RallyStage.StageState.Racing) level = 0;
-            if(presence)presence.volume=Mathf.Lerp(presence.volume,game.Muted?0:level*game.Master,1-Mathf.Exp(-Time.unscaledDeltaTime*5));
+            UpdateChaseAudio(visible);
             if(!visible)return;
             float distance=game.Rally.FogDistance;
             var road=game.Track.GetAtDistance(Mathf.Max(0,distance));
@@ -216,6 +284,8 @@ namespace Redline
             if (mistFrontMaterial) Destroy(mistFrontMaterial);
             if (mist) Destroy(mist);
             if (mistFront) Destroy(mistFront);
+            if (rattle) rattle.Stop();
+            if (rattleLoop) Destroy(rattleLoop);
         }
     }
 }

@@ -20,6 +20,7 @@ namespace Redline
         static readonly int HeadlightId = Shader.PropertyToID("_RallyHeadlightPose");
         static readonly int FogId = Shader.PropertyToID("_RallyFog");
         static readonly int GrieferId = Shader.PropertyToID("_GrieferNight");
+        static readonly int HairpinRevealId = Shader.PropertyToID("_GrieferHairpinReveal");
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
@@ -100,6 +101,7 @@ namespace Redline
             Shader.SetGlobalFloat(NightId, value ? 1 : 0);
             bool griefer = value && game.Track.IsGriefer;
             Shader.SetGlobalFloat(GrieferId, griefer ? 1 : 0);
+            Shader.SetGlobalFloat(HairpinRevealId, 0);
             if (lamps)
             {
                 lamps.SetActive(value);
@@ -140,6 +142,7 @@ namespace Redline
             HeadlightForward = game.Car.RenderRotation * Vector3.up;
             HeadlightOrigin = position + HeadlightForward * BeamForwardOffset;
             Shader.SetGlobalVector(HeadlightId, new Vector4(position.x, position.y, HeadlightForward.x, HeadlightForward.y));
+            Shader.SetGlobalFloat(HairpinRevealId, game.HairpinReveal);
             UpdateFog();
         }
 
@@ -168,6 +171,7 @@ namespace Redline
         {
             Shader.SetGlobalFloat(NightId, 0);
             Shader.SetGlobalFloat(GrieferId, 0);
+            Shader.SetGlobalFloat(HairpinRevealId, 0);
             Shader.SetGlobalVector(FogId, Vector4.zero);
             if (lamps) Destroy(lamps);
             if (bodyMaterial) Destroy(bodyMaterial);

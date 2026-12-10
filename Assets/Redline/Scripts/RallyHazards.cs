@@ -17,9 +17,20 @@ namespace Redline
             public int Kind;
             public float Distance, Lateral;
         }
+        sealed class FlarePair
+        {
+            public float Distance;
+            public float Intensity = 1;
+            public Material Core, Spill;
+        }
+        static readonly int TintId = Shader.PropertyToID("_Color");
+        static readonly Color FlareCore = new Color(1, .10f, .08f, .95f);
+        static readonly Color FlareSpill = new Color(.68f, .012f, .025f, .39f);
         readonly List<Hazard> hazards = new List<Hazard>();
+        readonly List<FlarePair> flarePairs = new List<FlarePair>();
         readonly List<Object> owned = new List<Object>();
         CircuitTrack track;
+        RedlineBootstrap game;
         Material material, grieferHazardMaterial;
         Sprite rock, mud, fence, slab, glow;
         public int HazardCount => hazards.Count;
@@ -38,6 +49,7 @@ namespace Redline
         public void Initialize(CircuitTrack road)
         {
             track = road;
+            game = track.GetComponentInParent<RedlineBootstrap>();
             material = new Material(Resources.Load<Shader>("RedlineUnlit"));
             material.SetFloat("_NightEmission", .24f); owned.Add(material);
             if (track.IsGriefer)
@@ -60,7 +72,7 @@ namespace Redline
                 float lateral = side * (kind == 0 ? 1.5f : kind == 1 ? 1.55f : 1.7f);
                 float fraction = track.IsGriefer ? .045f + i * .045f + (i % 4 == 2 ? .013f : 0) : .035f + i * .039f;
                 float distance = track.Length * fraction;
-                if (!track.IsGriefer || !GrieferTraffic.IsTrafficZone(distance))
+                if (!track.IsGriefer || (!GrieferTraffic.IsTrafficZone(distance) && !track.IsGrieferRevealZone(distance)))
                     Add(distance, lateral, kind);
             }
             HazardPositions = new Vector2[hazards.Count];
@@ -80,26 +92,47 @@ namespace Redline
 
         void BuildRoadMarkers()
         {
-            var markerLight = new Material(material);
-            markerLight.SetFloat("_NightEmission", 1);
-            markerLight.SetColor("_Color", new Color(1, .10f, .08f, .95f));
-            owned.Add(markerLight);
-            var spillLight = new Material(markerLight);
-            spillLight.SetColor("_Color", new Color(.68f, .012f, .025f, .39f));
-            owned.Add(spillLight);
-            foreach (float progress in new[] { .145f, .28f, .43f, .56f, .71f, .86f })
+            // Leave the first hairpin and stretches between encounters free of fixed lights.
+            foreach (float progress in new[] { .025f, .094f, .20f, .40f, .61f, .80f })
             {
-                var road = track.GetAtDistance(track.Length * progress);
+                var pair = new FlarePair
+                {
+                    Distance = track.Length * progress,
+                    Core = MakeEmissive(FlareCore),
+                    Spill = MakeEmissive(FlareSpill)
+                };
+                flarePairs.Add(pair);
+                var road = track.GetAtDistance(pair.Distance);
                 Vector2 right = new Vector2(road.tangent.y, -road.tangent.x);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Vector2 position = road.point + right * (track.roadHalfWidth + .35f) * side;
                     Draw("Red road flare spill", glow, position, road.tangent, new Vector2(16, 23),
-                        Color.white, 4).sharedMaterial = spillLight;
+                        Color.white, 4).sharedMaterial = pair.Spill;
                     Draw("Red road flare", glow, position, road.tangent, new Vector2(.85f, 2.2f),
-                        Color.white, 6).sharedMaterial = markerLight;
+                        Color.white, 6).sharedMaterial = pair.Core;
                 }
             }
+        }
+
+        void LateUpdate()
+        {
+            if (flarePairs.Count == 0 || !game || !game.Rally) return;
+            float progress = game.Rally.ProgressDistance;
+            foreach (var pair in flarePairs)
+            {
+                float intensity = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(pair.Distance + 1, pair.Distance + 28, progress));
+                if (Mathf.Approximately(pair.Intensity, intensity)) continue;
+                pair.Intensity = intensity;
+                SetFlareIntensity(pair.Core, FlareCore, intensity);
+                SetFlareIntensity(pair.Spill, FlareSpill, intensity);
+            }
+        }
+
+        static void SetFlareIntensity(Material lamp, Color tint, float strength)
+        {
+            tint.a *= strength;
+            lamp.SetColor(TintId, tint);
         }
 
         void Add(float distance, float lateral, int kind)
@@ -164,13 +197,31 @@ namespace Redline
                     new Vector2(2.4f, 46), new Color(.48f,.49f,.49f), 18);
                 Draw("Tunnel entrance pillar", slab, entry.point + r * (side * (halfWidth + 1.2f)), f,
                     new Vector2(3, 4), new Color(.59f,.59f,.54f), 19);
-                Color marker = track.IsGriefer ? new Color(1, .045f, .025f, .95f) : new Color(1,.84f,.49f,.9f);
+                Color marker = track.IsGriefer ? new Color(1, .48f, .16f, .95f) : new Color(1,.84f,.49f,.9f);
                 Draw("Tunnel marker", glow, entry.point - f * 1.2f + r * (side * (halfWidth + .3f)), f,
                     new Vector2(1, 1.8f), marker, 21, true);
             }
             // The car is visibly swallowed by the roof during its guided finish.
             Draw("Tunnel roof", slab, entry.point + f * 27, f, new Vector2(halfWidth * 2 + 5, 36), new Color(.20f,.23f,.25f), 20);
             Draw("Tunnel portal lintel", slab, entry.point + f * 8.6f, f, new Vector2(halfWidth * 2 + 5, 2.4f), new Color(.47f,.48f,.45f), 21);
+            if (track.IsGriefer)
+            {
+                Draw("Warm tunnel approach", glow, entry.point - f * 45, f, new Vector2(54, 150),
+                    new Color(.75f, .30f, .055f, .20f), 4, true);
+                Draw("Tunnel threshold light", glow, entry.point - f * 6, f, new Vector2(halfWidth * 2.7f, 33),
+                    new Color(1, .45f, .11f, .39f), 7, true);
+                Draw("Steady tunnel lintel light", glow, entry.point + f * 8.4f, f, new Vector2(halfWidth * 1.75f, .78f),
+                    new Color(1, .59f, .21f, .8f), 22, true);
+            }
+        }
+
+        Material MakeEmissive(Color tint)
+        {
+            var lamp = new Material(material);
+            lamp.SetFloat("_NightEmission", 1);
+            lamp.SetColor(TintId, tint);
+            owned.Add(lamp);
+            return lamp;
         }
 
         SpriteRenderer Draw(string title, Sprite sprite, Vector2 position, Vector2 forward, Vector2 size, Color tint, int order, bool emissive = false)
@@ -183,10 +234,8 @@ namespace Redline
             renderer.sharedMaterial = material; renderer.color = tint; renderer.sortingOrder = order;
             if (emissive)
             {
-                var lamp = new Material(material); lamp.SetFloat("_NightEmission", 1); owned.Add(lamp);
-                lamp.SetColor("_Color", tint);
                 renderer.color = Color.white;
-                renderer.sharedMaterial = lamp;
+                renderer.sharedMaterial = MakeEmissive(tint);
             }
             return renderer;
         }

@@ -24,6 +24,7 @@ Shader "Redline/Unlit"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float _RallyNight;
             float _GrieferNight;
+            float _GrieferHairpinReveal;
             float4 _RallyHeadlightPose;
             float4 _RallyFog;
             CBUFFER_START(UnityPerMaterial)
@@ -69,6 +70,16 @@ Shader "Redline/Unlit"
                         half3 ground = shade * (ambient + half3(1.15, .15, .09) * light);
                         float pursuit = 1 - smoothstep(12, 61, distance(input.world, _RallyFog.xy));
                         ground += shade * half3(.20, .014, .019) * pursuit;
+                        if (_GrieferHairpinReveal > .001)
+                        {
+                            // A brief reflected wash across the inside of the bend frames his actual position.
+                            float2 acrossBend = _RallyFog.xy - _RallyHeadlightPose.xy;
+                            float2 axis = acrossBend * rsqrt(max(dot(acrossBend, acrossBend), .001));
+                            float2 delta = input.world - _RallyFog.xy;
+                            float2 spillUV = float2(dot(delta, axis) / 27, dot(delta, float2(-axis.y, axis.x)) / 14);
+                            float reflection = 1 - smoothstep(.14, 1, length(spillUV));
+                            ground += shade * half3(.69, .21, .16) * reflection * _GrieferHairpinReveal;
+                        }
                         float2 screen = input.positionCS.xy / _ScaledScreenParams.xy * 2 - 1;
                         ground *= 1 - .46 * smoothstep(.24, 1.25, length(screen));
                         color.rgb = lerp(ground, color.rgb, _NightEmission);
