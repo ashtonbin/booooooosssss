@@ -16,6 +16,7 @@ namespace Redline
             public float elapsed, progress, minimumFogGap = 10000, maximumRoadOffset, secondsOffRoad;
             public int fixedSteps;
             public int oncomingCarsPassed;
+            public float maximumBodyRoll;
             public bool hairpinRevealSeen;
             public bool hornLoaded, headlightBlackoutSeen, headlightsRecovered;
             public float drivenTime, minimumLoadedDrivingRpm = 10000, averageLoadedDrivingRpm;
@@ -66,6 +67,7 @@ namespace Redline
             report.fixedSteps++; report.state=stage.State.ToString();
             report.elapsed=stage.Elapsed; report.progress=stage.ProgressDistance;
             report.minimumFogGap=Mathf.Min(report.minimumFogGap,stage.FogGap);
+            report.maximumBodyRoll = Mathf.Max(report.maximumBodyRoll, Mathf.Abs(car.BodyRoll));
             if (stage.State==RallyStage.StageState.Racing) report.drivenTime+=Time.fixedDeltaTime;
             telemetryClock+=Time.fixedDeltaTime;
             if (telemetryClock>=.1f)
@@ -183,6 +185,8 @@ namespace Redline
                 { passed = false; error = "The Griefer run missed an oncoming encounter."; }
                 if (passed && griefer && !report.hairpinRevealSeen)
                 { passed = false; error = "The Griefer run missed the hairpin reveal."; }
+                if (passed && griefer && report.maximumBodyRoll < 4)
+                { passed = false; error = "The Charger did not visibly load its suspension during the run."; }
                 Vector2 position=game.Car.transform.position;
                 var nearest=game.Track.GetNearest(position);
                 report.finalWorldX=position.x; report.finalWorldY=position.y;

@@ -26,6 +26,17 @@ namespace Redline
         static readonly int TintId = Shader.PropertyToID("_Color");
         static readonly Color FlareCore = new Color(1, .10f, .08f, .95f);
         static readonly Color FlareSpill = new Color(.68f, .012f, .025f, .39f);
+        // Continue the existing clear side in each pocket, so a second rock does not demand a last-second lane change.
+        static readonly (float Distance, float Lateral)[] AdditionalGrieferRocks =
+        {
+            (44, 2.5f),
+            (303, 2.3f),
+            (468, -2.4f),
+            (909, 2.6f),
+            (1122, -2.7f),
+            (1382, -2.5f),
+            (1576, 2.6f)
+        };
         readonly List<Hazard> hazards = new List<Hazard>();
         readonly List<FlarePair> flarePairs = new List<FlarePair>();
         readonly List<Object> owned = new List<Object>();
@@ -75,6 +86,19 @@ namespace Redline
                 float distance = track.Length * fraction;
                 if (!track.IsGriefer || (!GrieferTraffic.IsTrafficZone(distance) && !track.IsGrieferRevealZone(distance)))
                     Add(distance, lateral, kind);
+            }
+            if (track.IsGriefer)
+            {
+                foreach (var placement in AdditionalGrieferRocks)
+                {
+                    if (GrieferTraffic.IsTrafficZone(placement.Distance) || track.IsGrieferRevealZone(placement.Distance))
+                        continue;
+                    if (hazards.Exists(hazard => Mathf.Abs(hazard.Distance - placement.Distance) < 24))
+                        continue;
+                    Add(placement.Distance, placement.Lateral, 0);
+                }
+                // The stage's warning display uses the first hazard ahead by distance.
+                hazards.Sort((first, second) => first.Distance.CompareTo(second.Distance));
             }
             HazardPositions = new Vector2[hazards.Count];
             HazardDistances = new float[hazards.Count]; HazardLabels = new string[hazards.Count];

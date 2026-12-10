@@ -12,6 +12,7 @@ namespace Redline
         public RectInt AlphaCrop { get; private set; }
         public float SteerAmount { get; private set; }
         SpriteRenderer leftBrake, rightBrake;
+        Transform chassis;
         Texture2D bodyTexture, lampTexture;
         Sprite bodySprite, lampSprite;
         Material spriteMaterial;
@@ -28,6 +29,8 @@ namespace Redline
 
         void Build()
         {
+            chassis = new GameObject("Charger chassis").transform;
+            chassis.SetParent(transform, false);
             bodyTexture = Resources.Load<Texture2D>("ChargerBlackPink");
             UsesDetailedTexture = bodyTexture != null;
             if (!bodyTexture)
@@ -89,7 +92,7 @@ namespace Redline
         SpriteRenderer MakeRenderer(string title, Sprite sprite, int order)
         {
             var child = new GameObject(title);
-            child.transform.SetParent(transform, false);
+            child.transform.SetParent(chassis, false);
             var renderer = child.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingOrder = order;
@@ -115,6 +118,14 @@ namespace Redline
         {
             // Wheels are painted into the high-resolution body, without floating overlays.
             SteerAmount = Mathf.Clamp(input, -1, 1);
+        }
+
+        public Transform Chassis => chassis;
+
+        public void SetSuspension(float roll, float pitch)
+        {
+            chassis.localRotation = Quaternion.Euler(pitch, roll, 0);
+            chassis.localPosition = new Vector3(-roll * .0105f, -pitch * .010f, 0);
         }
 
         static Texture2D MakeLampTexture()
