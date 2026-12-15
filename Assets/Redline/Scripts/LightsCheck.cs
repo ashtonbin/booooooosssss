@@ -129,7 +129,7 @@ namespace Redline
             // Noclip isolates framing here. The rally driving check handles collisions.
             for (int i = 0; i < 5; i++) game.Menu.PressSettings(i * .2);
             game.Menu.ToggleNoclip();
-            game.Menu.LightningEnabled = true;
+            game.Menu.RainEnabled = true;
             game.StartLevel(Course.Level2);
             var track = game.Track;
             Require(track.ForwardGriefer && Mathf.Abs(track.Length - 1860) < .2f, "Wrong Level 2 road.");
@@ -143,7 +143,7 @@ namespace Redline
                 var p = hazards.HazardPositions[i];
                 var hit = hazards.Sample(p);
                 var nearest = track.GetNearest(p);
-                Require((hazards.PendingStrike(i) ? hit.Impact == 0 : hit.Impact > 0 || hit.IsOil) && Mathf.Abs(nearest.distance - Mathf.Abs(hazards.HazardLateral(i))) < .02f
+                Require((hit.Impact > 0 || hit.IsOil) && Mathf.Abs(nearest.distance - Mathf.Abs(hazards.HazardLateral(i))) < .02f
                     && Mathf.Abs(nearest.progress * track.Length - hazards.HazardDistances[i]) < .15f,
                     "Obstacle and collision footprint disagree on the bend.");
                 report.alignedHazards++;
@@ -187,14 +187,7 @@ namespace Redline
             }
             Require(report.roadSamples > 600 && report.maxCameraDegreesPerSecond < 40 && report.maxRoadAngle < 15
                 && report.minCarY > .24f && report.maxCarY < .49f, "Unstable road framing.");
-            for (int i = 0; i < hazards.HazardCount; i++)
-                Require(!hazards.PendingStrike(i) && (hazards.Sample(hazards.HazardPositions[i]).Impact > 0 ||
-                    hazards.HazardKinds[i] == 1), "Storm wreckage did not settle.");
             game.Rally.Restart();
-            int pending = 0;
-            for (int i = 0; i < hazards.HazardCount; i++)
-                if (hazards.PendingStrike(i)) pending++;
-            Require(pending == 5, "Retry did not re-arm all five pylons.");
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 for (float s = 65; s <= 975; s += 65)
@@ -215,7 +208,7 @@ namespace Redline
                 stage.Restart();
                 yield return presented;
                 Require(game.GetComponentsInChildren<CrashBurst>(true).Length == 1 &&
-                    room.GetComponentsInChildren<AudioSource>().Length == 4 && car.Engine.TunnelAcoustics == 0,
+                    room.GetComponentsInChildren<AudioSource>().Length == 1 && car.Engine.TunnelAcoustics == 0,
                     "Retry leaked audio or crash objects.");
             }
             game.ReturnToMenu();

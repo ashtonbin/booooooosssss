@@ -19,7 +19,7 @@ namespace Redline
 
         readonly string[] choices = { "Start", "Vehicles", "Settings", "Info", "Quit" };
         readonly string[] settings = { "Overhead shadow", "Noclip", "Modifiers", "Original Level 2", "Leave admin", "Back" };
-        readonly string[] modifiers = { "Random obstacles", "Silver time limit", "Strict shoulders", "Level 2 lightning", "Back" };
+        readonly string[] modifiers = { "Random obstacles", "Time limit", "Strict shoulders", "Level 2 rain", "Back" };
         public RallyProgress Progress { get; internal set; } = new RallyProgress();
         public bool Admin { get; private set; }
         internal bool CanPlayVoid => Admin || Progress.VoidUnlocked;
@@ -38,7 +38,7 @@ namespace Redline
         public bool RandomLayout { get; internal set; }
         public bool TightClock { get; private set; }
         public bool StrictShoulders { get; private set; }
-        public bool LightningEnabled { get; internal set; }
+        public bool RainEnabled { get; internal set; }
         bool showingModifiers;
         int preview;
         Rect previewUV;
@@ -49,10 +49,10 @@ namespace Redline
         readonly Queue<double> settingsPresses = new Queue<double>(5);
         const string ShadowKey = "Redline.ShadowEnabled";
         public static bool ShadowEnabled => PlayerPrefs.GetInt(ShadowKey, 1) == 1;
-        readonly string[] stages = { "Level 1", "Level 2 / The Storm", "Level 3", "Modifiers", "Back" };
+        readonly string[] stages = { "Level 1", "Level 2", "Level 3", "Modifiers", "Back" };
         internal const string HiddenStageName = "???";
-        readonly string[] extendedStages = { "Level 1", "Level 2 / The Storm", "Level 3", HiddenStageName, "Modifiers", "Back" };
-        readonly string[] difficultyStages = { "Level 1", "Level 2 / The Storm", "Level 3", HiddenStageName, "Difficulty", "Modifiers", "Back" };
+        readonly string[] extendedStages = { "Level 1", "Level 2", "Level 3", HiddenStageName, "Modifiers", "Back" };
+        readonly string[] difficultyStages = { "Level 1", "Level 2", "Level 3", HiddenStageName, "Difficulty", "Modifiers", "Back" };
         bool extended;
         int selected;
         string[] ActiveChoices => showingModifiers ? modifiers : ShowingStages ? (difficultyAvailable ? difficultyStages : extended ? extendedStages : stages) : ShowingSettings ? settings : choices;
@@ -65,7 +65,7 @@ namespace Redline
             RandomLayout = PlayerPrefs.GetInt("Redline.RandomLayout", 0) != 0;
             TightClock = PlayerPrefs.GetInt("Redline.TightClock", 0) != 0;
             StrictShoulders = PlayerPrefs.GetInt("Redline.StrictShoulders", 0) != 0;
-            LightningEnabled = PlayerPrefs.GetInt("Redline.Lightning", 1) != 0;
+            RainEnabled = PlayerPrefs.GetInt("Redline.Rain", 0) != 0;
         }
 
         void Prepare()
@@ -138,7 +138,7 @@ namespace Redline
                     case 0: SetOption("RandomLayout", RandomLayout = !RandomLayout); break;
                     case 1: SetOption("TightClock", TightClock = !TightClock); break;
                     case 2: SetOption("StrictShoulders", StrictShoulders = !StrictShoulders); break;
-                    case 3: SetOption("Lightning", LightningEnabled = !LightningEnabled); break;
+                    case 3: SetOption("Rain", RainEnabled = !RainEnabled); break;
                     default: CloseModifiers(); break;
                 }
                 return;
@@ -368,24 +368,21 @@ namespace Redline
                     if (!showingModifiers && ShowingSettings && i == 3)
                         caption += OriginalLevelTwo ? ": on" : ": off";
                     if (showingModifiers && i < 4)
-                        caption += (i == 0 ? RandomLayout : i == 1 ? TightClock : i == 2 ? StrictShoulders : LightningEnabled) ? ": on" : ": off";
+                        caption += (i == 0 ? RandomLayout : i == 1 ? TightClock : i == 2 ? StrictShoulders : RainEnabled) ? ": on" : ": off";
                     if (!showingModifiers && ShowingStages && difficultyAvailable && i == 4)
                         caption = Nightmare ? "Nightmare" : "Standard";
                     if (!showingModifiers && ShowingStages && i < (extended ? 4 : 3))
                     {
                         Course level = (Course)(i + 1);
                         float pb = Progress.Best(level, Game.Car.Spec, Nightmare);
-                        if (pb > 0) RallyProgress.DrawMedal(white, 1178, rect.center.y, level, pb);
-                        Text(new Rect(790, rect.y - 3, 510, 32), pb > 0
-                            ? $"Best   {RallyStage.TimeString(pb)}    {RallyProgress.Medal(level, pb)}" : "No time yet", 23);
-                        Text(new Rect(790, rect.y + 29, 510, 28),
-                            $"Gold   {RallyStage.TimeString(RallyProgress.Gold(level))}     Silver   {RallyStage.TimeString(RallyProgress.Silver(level))}", 18);
+                        Text(new Rect(790, rect.y, 510, 56), pb > 0
+                            ? $"Best   {RallyStage.TimeString(pb)}" : "No time yet", 23);
                     }
                     if (!showingModifiers && ShowingStages && i == items.Length - 2)
-                        Text(new Rect(790, rect.y, 640, 56), (RandomLayout ? "Random  " : "") + (TightClock ? "Silver limit  " : "") +
+                        Text(new Rect(790, rect.y, 640, 56), (RandomLayout ? "Random  " : "") + (TightClock ? "Time limit  " : "") +
                             (StrictShoulders ? "Strict shoulders" : ""), 20);
                     if (ShowingStages && !showingModifiers && difficultyAvailable && i == 4)
-                        Text(new Rect(790, rect.y, 650, 56), "Difficulty   /   separate times and medals", 20);
+                        Text(new Rect(790, rect.y, 650, 56), "Difficulty   /   separate times", 20);
                     if (!PlainButton(rect, caption, selected == i)) continue;
                     selected = i;
                     ActivateSelected();
@@ -429,19 +426,18 @@ namespace Redline
                 "On Level 3, clear all 30 gates before time runs out.");
             InfoSection(right, 370, "Traffic and weather",
                 "Oncoming cars honk. Faster cars pass from behind.\n" +
-                "Keep the side named in the warning clear.\n" +
-                "In the storm, expect sudden braking and fallen debris.\n" +
+                "Listen for horns and leave room to pass.\n" +
+                "On Level 2, expect sudden braking and fallen debris.\n" +
                 "Stay between the tunnel walls and watch the exit.");
             InfoSection(left, 570, "Vehicles and records",
                 "Start in the Lexus. Levels 2 and 3 each unlock a car.\n" +
-                "Each car has a best time per level. Finish for bronze\n" +
-                "or meet the silver or gold time on the level list.\n" +
+                "Each car has a best time per level.\n" +
                 "Using R to recover blocks new times and unlocks.");
             InfoSection(right, 570, "Pause and modifiers",
                 "Esc or Start pauses for audio and dashboard options.\n" +
                 "M mutes audio. Tab toggles the overhead view.\n" +
                 "Use Modifiers for random obstacles, strict shoulders,\n" +
-                "the silver time limit and Level 2 lightning.");
+                "the time limit and Level 2 rain.");
             if (PlainButton(new Rect(655, 784, 290, 56), Game.Paused ? "Back to pause" : "Back", true))
                 CloseInfo();
         }

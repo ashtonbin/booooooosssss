@@ -73,7 +73,7 @@ namespace Redline
             bool improved = best <= 0 || seconds < best;
             if (improved) PlayerPrefs.SetFloat(BestKey(level, vehicle, nightmare), seconds);
             if (level == Course.Level4) { PlayerPrefs.Save(); return ""; }
-            string result = Medal(level, seconds) + (improved ? "  /  New personal best" : "  /  Best " + RallyStage.TimeString(best));
+            string result = improved ? "New personal best" : "Best " + RallyStage.TimeString(best);
             VehicleSpec reward = level == Course.Level2 ? VehicleSpec.All[1] : level == Course.Level3 ? VehicleSpec.All[2] : null;
             if (!nightmare && reward != null && !Unlocked(reward))
             {

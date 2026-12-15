@@ -8,8 +8,8 @@ namespace Redline
     {
         const int Rate = 22050;
         readonly GameObject room;
-        readonly AudioClip spray, windLoop, thunder;
-        readonly AudioSource rain, wind, distant, close;
+        readonly AudioClip spray;
+        readonly AudioSource rain;
         readonly AudioSource[] voices;
         readonly AudioLowPassFilter roof;
         bool paused;
@@ -20,15 +20,8 @@ namespace Redline
             room = new GameObject("Storm acoustics");
             room.transform.SetParent(parent, false);
             spray = Rain();
-            windLoop = Wind();
-            thunder = ThunderRoll();
             rain = Voice("Rain", spray, true);
-            wind = Voice("Crosswind", windLoop, true);
-            distant = Voice("Distant roll", thunder);
-            close = Voice("Ground strike", thunder);
-            voices = new[] { rain, wind, distant, close };
-            // Separate the near crack from the much darker, delayed cloud roll.
-            distant.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 460;
+            voices = new[] { rain };
             roof = rain.gameObject.AddComponent<AudioLowPassFilter>();
         }
 
@@ -49,7 +42,6 @@ namespace Redline
             paused = false;
             fade = 0;
             rain.Play();
-            wind.Play();
         }
 
         internal void SetPaused(bool value)
@@ -67,18 +59,6 @@ namespace Redline
             float gain = master * fade;
             roof.cutoffFrequency = 340 + 9600 * outdoor * outdoor;
             rain.volume = gain * (.032f + .069f * intensity) * (.11f + .89f * outdoor);
-            wind.volume = gain * (.022f + .14f * intensity) * (.5f + .79f * gust) * (.19f + .81f * outdoor);
-            wind.panStereo = (gust - .5f) * .85f;
-            distant.volume = gain * (.23f + .77f * outdoor);
-            close.volume = gain * (.05f + .95f * outdoor);
-        }
-
-        internal void Thunder(float pan, float power, bool strike, float pitch)
-        {
-            var voice = strike ? close : distant;
-            voice.pitch = strike ? pitch : .82f * pitch;
-            voice.panStereo = pan * .57f;
-            voice.PlayOneShot(voice.clip, power);
         }
 
         internal void Stop()
@@ -91,8 +71,6 @@ namespace Redline
         {
             Stop();
             Object.Destroy(spray);
-            Object.Destroy(windLoop);
-            Object.Destroy(thunder);
             if (room) Object.Destroy(room);
         }
 
@@ -123,49 +101,5 @@ namespace Redline
             return Clip("Spray and patter", pcm, 2);
         }
 
-        static AudioClip Wind()
-        {
-            var pcm = new float[Rate * 5];
-            var noise = new System.Random(314);
-            float rush = 0, air = 0, bass = 0;
-            // Overlap the tail with the first 46 ms to avoid a periodic dip.
-            const int overlap = 1024;
-            for (int i = 0; i < pcm.Length + overlap; i++)
-            {
-                rush += .13f * ((float)noise.NextDouble() * 2 - 1 - rush);
-                air += .051f * (rush - air);
-                bass += .013f * (air - bass);
-                float sample = (air - bass) * 2.8f;
-                int offset = i - pcm.Length;
-                if (offset < 0) pcm[i] = sample;
-                else pcm[offset] = Mathf.Lerp(sample, pcm[offset], offset / (float)overlap);
-            }
-            return Clip("Wind shear", pcm);
-        }
-
-        static AudioClip ThunderRoll()
-        {
-            var pcm = new float[Rate * 4];
-            var noise = new System.Random(923);
-            float crack = 0, mid = 0, low = 0, sub = 0, burst = 0;
-            for (int i = 0; i < pcm.Length; i++)
-            {
-                float t = i / (float)Rate;
-                float n = (float)noise.NextDouble() * 2 - 1;
-                crack += .42f * (n - crack);
-                mid += .082f * (crack - mid);
-                low += .024f * (mid - low);
-                sub += .008f * (low - sub);
-                // A few reflections at uneven distances, then the rolling tail.
-                if (i == 0 || i == 2870 || i == 7410 || i == 18940 || i == 27820) burst = 1;
-                burst *= .99915f;
-                float body = (low - sub) * (8 + 5 * burst);
-                float snap = (mid * 2 + crack * .68f) * burst / (1 + t * 9);
-                float envelope = Mathf.Clamp01(t * 120) * Mathf.Clamp01(1 - t * .25f);
-                float wave = (body + snap) * envelope * envelope;
-                pcm[i] = wave / Mathf.Sqrt(1 + wave * wave);
-            }
-            return Clip("Rolling thunder", pcm);
-        }
     }
 }

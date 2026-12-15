@@ -175,7 +175,7 @@ namespace Redline
             for (int i = 0; i < 5; i++) menu.PressSettings(5 + i * .2);
             menu.ToggleNoclip();
             menu.ShowHome();
-            menu.LightningEnabled = menu.RandomLayout = true;
+            menu.RainEnabled = menu.RandomLayout = true;
             Time.timeScale = 3;
             Time.maximumDeltaTime = .1f;
             for (int i = 0; i < Stages.Length; i++)
@@ -197,7 +197,7 @@ namespace Redline
                     Require(Mathf.Approximately(power, Shader.GetGlobalVector("_GrieferLightning").x), "Lightning shader mismatch.");
                     report.peakLightning[i] = Mathf.Max(report.peakLightning[i], power);
                 }
-                Require((report.peakLightning[i] > 0) == (level == Course.Level2), "Unexpected lightning on " + level);
+                Require(report.peakLightning[i] == 0, "Unexpected lightning on " + level);
             }
         }
     }

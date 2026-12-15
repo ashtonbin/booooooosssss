@@ -84,7 +84,6 @@ namespace Redline
             ClearCrash();
             if (Traffic) Traffic.ResetTraffic();
             game.Car.HoldForThrottle = game.IsRally;
-            if (Hazards) Hazards.ResetStorm();
             if (Void)
             {
                 if (resume)
@@ -402,8 +401,6 @@ namespace Redline
                 GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
                 if (State == StageState.Finished)
                 {
-                    if (!assisted && game.Menu.Progress.Unlocked(runVehicle))
-                        RallyProgress.DrawMedal(pixel, 800, 290, game.Track.Layout, Elapsed);
                     GUI.Label(new Rect(275,412,1050,32),resultDetail,small);
                 }
                 if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
@@ -411,7 +408,6 @@ namespace Redline
             }
             else
             {
-                DrawPaceCard();
                 if (RestrictedActive && State == StageState.Racing) DrawRestrictedZone();
             }
             if(!Void && game.IsRally && (State!=StageState.Crashed || Time.unscaledTime-crashTime>=1.4f))
@@ -454,14 +450,6 @@ namespace Redline
             Type(new Rect(974,y,66,38), Mathf.RoundToInt(value * 100) + "%", 20,
                 Color.white, false, TextAnchor.MiddleRight);
             return value;
-        }
-
-        void DrawPaceCard()
-        {
-            if (State == StageState.Racing && Traffic && Traffic.WarningActive)
-                Type(new Rect(250,30,1100,40),
-                    (Traffic.Overtaking ? "car behind" : "oncoming car") + " / passing on " + Traffic.PassingSide + " - " + Mathf.CeilToInt(Traffic.Gap) + " m",
-                    30, new Color(1, .30f, .23f), true);
         }
 
         void DrawRestrictedZone()

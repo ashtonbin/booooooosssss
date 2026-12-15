@@ -1,8 +1,8 @@
 # Unity rally prototype
 
-Four nighttime rally levels. Start in a Lexus IS 500, finish Level 2 to unlock the Mercedes-AMG C 63 S, and finish Level 3 to unlock the Dodge Viper. See the [garage and records guide](VEHICLES.md) for tuning, medal targets, engine clips and artwork.
+Four nighttime rally levels. Start in a Lexus IS 500, finish Level 2 to unlock the Mercedes-AMG C 63 S, and finish Level 3 to unlock the Dodge Viper. See the [garage and records guide](VEHICLES.md) for tuning, records, engine clips and artwork.
 
-Level 1 follows a winding 2.38 km road with sharp bends and return hairpins. Level 2, **The Storm**, follows a 1.86 km road. Watch for falling pylons, braking traffic and the tunnel walls. The storm grows stronger after the tunnel. Turning off lightning leaves the wreckage in place from the start. Level 3 is a timed pass with 30 gates. Avoid oil spills and solid obstacles.
+Level 1 follows a winding 2.38 km road with sharp bends and return hairpins. Level 2 follows a 1.86 km road with braking traffic and a tunnel. Optional rain starts off and can be enabled in Modifiers. Level 3 is a timed pass with 30 gates. Avoid oil spills and solid obstacles.
 
 Return to the paved shoulder within two seconds of going off-road to avoid a crash. Strict shoulders reduces that window to one second.
 
@@ -36,11 +36,11 @@ Game source and prepared art/audio are under `Assets/Redline`. Project settings 
 
 Opt-in player verification modes:
 
-- `--garage-check <output-directory>` checks progression, admin isolation, recording banks, randomized stages and Level 2 lightning.
+- `--garage-check <output-directory>` checks progression, admin isolation, recording banks, randomized stages and the absence of lightning.
 - `--redline-check <output-directory>` checks the car, dashboard, audio, and original circuit.
 - `--rally-check <output-directory>` checks menus, the stage start, pause, hazards, recovery and the automatic finish.
 - `--rally-drive-check`, `--storm-drive-check` and `--level3-drive-check` take an output directory, drive the respective route and record RPM telemetry. Use `--test-vehicle 0` through `3` for a temporary test car and `--layout-seed 42` for a reproducible layout. Seed 0 uses the authored course.
-- `--lights-check <output-directory> --test-intros --capture-world` checks camera alignment, storm damage, tunnel acoustics and restarts.
+- `--lights-check <output-directory> --test-intros --capture-world` checks camera alignment, rain, tunnel acoustics and restarts.
 - `--void-check <output-directory> --test-catch` checks the fourth level, its checkpoint and audio restoration.
 - `--road-profile-check <output-directory>` compares nearest-road calculations with the original full scan, samples 150 rendered frames per level and checks track cleanup. Enable Frame Timing Stats in a profiling build for timing counters. A counter with no samples is unavailable.
 

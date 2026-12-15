@@ -23,7 +23,7 @@ namespace Redline
         static readonly int LampPowerId = Shader.PropertyToID("_RallyLampPower");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         StormAtmosphere storm;
-        public float LightningStrength => storm?.LightningStrength ?? 0;
+        public float LightningStrength => 0;
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
@@ -158,7 +158,6 @@ namespace Redline
                     : value ? new Color(.045f, .059f, .075f) : new Color(.19f, .24f, .16f);
         }
 
-        internal void Strike(Vector2 location) => storm?.Strike(location);
         internal void StopStorm() => storm?.Stop();
 
         void LateUpdate()

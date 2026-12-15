@@ -7,104 +7,31 @@ namespace Redline
     // keeps their randomized clear lanes in sync with the traffic planner.
     internal sealed class StormRoad
     {
-        internal static readonly (float distance, float lateral, bool oil, bool strike)[] Layout =
+        internal static readonly (float distance, float lateral, bool oil)[] Layout =
         {
-            (67, 2.7f, false, false), (255, -2.6f, false, false), (300, -2.5f, true, false),
-            (500, -2.4f, false, true), (595, 2.6f, false, true),
-            (909, 2.6f, false, false),
-            (1167, -2.5f, false, true), (1610, 2.3f, false, true), (1772, -2.6f, false, true)
+            (67, 2.7f, false), (255, -2.6f, false), (300, -2.5f, true),
+            (500, -2.4f, false), (595, 2.6f, false),
+            (909, 2.6f, false),
+            (1167, -2.5f, false), (1610, 2.3f, false), (1772, -2.6f, false)
         };
 
-        internal sealed class StrikeSite
-        {
-            internal float Station, Age, Reach;
-            internal Vector2 Base, Inward;
-            internal Transform Pole;
-            internal GameObject Rubble, Beacon;
-            internal bool Pending => Age < FallTime;
-        }
-
-        const float FallTime = .22f;
-        readonly List<StrikeSite> sites = new List<StrikeSite>(5);
         readonly RallyHazards hazards;
         readonly CircuitTrack track;
-        readonly RedlineBootstrap game;
         readonly List<Object> owned;
         readonly float start, end, wall;
 
-        internal StormRoad(RallyHazards hazards, CircuitTrack track, RedlineBootstrap game, List<Object> owned)
+        internal StormRoad(RallyHazards hazards, CircuitTrack track, List<Object> owned)
         {
             this.hazards = hazards;
             this.track = track;
-            this.game = game;
             this.owned = owned;
             start = track.Length * StormProfile.TunnelStart;
             end = track.Length * StormProfile.TunnelEnd;
             wall = track.roadHalfWidth + track.sidewalkWidth;
         }
 
-        internal void BuildSite(StrikeSite site, float station, float offset, SpriteRenderer rubble, Sprite slab)
-        {
-            var road = track.GetAtDistance(station);
-            site.Station = station;
-            site.Inward = new Vector2(-road.tangent.y, road.tangent.x) * Mathf.Sign(offset);
-            site.Base = road.point - site.Inward * (wall + .7f);
-            site.Reach = wall + .7f - Mathf.Abs(offset);
-            site.Rubble = rubble.gameObject;
-            hazards.Draw("Pylon foot", slab, site.Base, road.tangent, new Vector2(1.7f, 2.2f),
-                new Color(.42f,.35f,.33f), 5);
-            site.Pole = hazards.Draw("Steel mast", slab, site.Base, site.Inward, Vector2.one,
-                new Color(.52f,.46f,.44f), 6).transform;
-            site.Beacon = hazards.Draw("Pylon lamp", slab, site.Base, road.tangent, new Vector2(.38f,.85f),
-                new Color(.94f,.16f,.08f), 7, true).gameObject;
-            var brace = hazards.Draw("Broken crossarm", slab, rubble.transform.position, road.tangent + site.Inward * .25f,
-                new Vector2(.48f, 3f), new Color(.64f,.57f,.52f), 7);
-            brace.transform.SetParent(rubble.transform, true);
-            sites.Add(site);
-        }
-
-        internal void Reset()
-        {
-            foreach (var site in sites)
-            {
-                site.Age = game.Menu.LightningEnabled ? -1 : FallTime;
-                site.Beacon.SetActive(site.Pending);
-                site.Rubble.SetActive(!site.Pending);
-                Pose(site);
-            }
-        }
-
-        static void Pose(StrikeSite site)
-        {
-            float t = Mathf.Clamp01(site.Age / FallTime);
-            float length = Mathf.Lerp(.7f, site.Reach, t * t);
-            site.Pole.position = (Vector3)(site.Base + site.Inward * (.5f * length)) + Vector3.back * .06f;
-            site.Pole.localScale = new Vector3(.46f, length, 1);
-        }
-
-        internal bool Step(float station, float lateral)
-        {
-            // Trigger near the forward edge of the camera. No area damage from
-            // the bolt itself. Only the settled wreckage enters Sample().
-            float lead = Mathf.Clamp(32 + game.Car.Velocity.magnitude * .33f, 32, 50);
-            foreach (var site in sites)
-            {
-                if (!site.Pending) continue;
-                if (site.Age < 0)
-                {
-                    float gap = site.Station - station;
-                    if (gap > lead) break;
-                    if (gap < 20) continue; // never drop onto a recovered car
-                    site.Age = 0;
-                    site.Beacon.SetActive(false);
-                    game.Atmosphere.Strike(site.Base);
-                }
-                site.Age += Time.fixedDeltaTime;
-                Pose(site);
-                if (!site.Pending) site.Rubble.SetActive(true);
-            }
-            return station >= start && station <= end && lateral > wall - .8f;
-        }
+        internal bool Step(float station, float lateral) =>
+            station >= start && station <= end && lateral > wall - .8f;
 
         internal void BuildTunnel(Material material, Sprite slab, Sprite glow)
         {

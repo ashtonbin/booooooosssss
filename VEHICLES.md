@@ -11,9 +11,9 @@ Choose **Vehicles**, use the arrows or A and D to browse, then select a car. Gam
 
 These are arcade settings relative to the original handling. The shared controller and transmission use `VehicleSpec.cs`. Traffic retains its original sprite. Level rules and medal targets are identical for all vehicles.
 
-## Times and medals
+## Times and archived medal targets
 
-Timing starts with the first throttle input and stops when the automatic finish takes control. Each level has a separate best for each vehicle. Any qualifying finish earns at least bronze.
+Timing starts with the first throttle input and stops when the automatic finish takes control. Each level has a separate best for each vehicle. Medals are inactive. The time limit modifier still uses the former silver targets.
 
 | Level | Gold | Silver |
 | --- | ---: | ---: |
@@ -24,7 +24,7 @@ Timing starts with the first throttle input and stops when the automatic finish 
 
 Admin access is temporary. **Leave admin** restores the last normal selection, disables noclip and returns to Standard. Admin, noclip, test input and mid-run recovery prevent new rally records, medals and unlocks for that run. Retrying from the checkpoint in **???** counts as practice. Start the level from the menu for a fresh attempt.
 
-**Start → Modifiers** offers randomized obstacles, a time limit set to the silver target, a one-second off-road allowance and Level 2 lightning. The default uses the authored layout and original timers, with lightning on. Retrying preserves the current layout. Returning to the menu and starting a randomized stage rolls a new one.
+**Start → Modifiers** offers randomized obstacles, a time limit, a one-second off-road allowance and Level 2 rain. Rain is off by default. Retrying preserves the current layout. Returning to the menu and starting a randomized stage rolls a new one.
 
 ## Engine recordings
 

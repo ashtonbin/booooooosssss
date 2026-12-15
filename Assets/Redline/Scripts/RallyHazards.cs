@@ -16,7 +16,6 @@ namespace Redline
             public Vector2 Position, Forward, Size;
             public int Kind;
             public float Distance, Lateral;
-            public StormRoad.StrikeSite Site;
         }
         sealed class FlarePair
         {
@@ -79,7 +78,7 @@ namespace Redline
             material.SetFloat("_NightEmission", .24f); owned.Add(material);
             if (track.IsGriefer)
             {
-                storm = new StormRoad(this, track, game, owned);
+                storm = new StormRoad(this, track, owned);
                 stormHazardMaterial = new Material(material);
                 stormHazardMaterial.SetFloat("_NightEmission", 0);
                 stormHazardMaterial.SetFloat("_NightHazard", 1);
@@ -110,7 +109,7 @@ namespace Redline
                     continue;
                 }
                 string escape = hazards[i].Lateral > 0 ? "LEFT" : "RIGHT";
-                HazardLabels[i] = (hazards[i].Site != null ? "FALLEN PYLON" : Warnings[hazards[i].Kind]) + " / KEEP " + escape;
+                HazardLabels[i] = Warnings[hazards[i].Kind] + " / KEEP " + escape;
             }
             BuildTunnel();
             if (track.IsGriefer)
@@ -206,7 +205,7 @@ namespace Redline
                 foreach (var site in StormRoad.Layout)
                 {
                     if (GrieferTraffic.IsTrafficZone(site.distance)) continue;
-                    Add(site.distance, site.lateral, site.oil ? Oil : Rock, site.strike);
+                    Add(site.distance, site.lateral, site.oil ? Oil : Rock);
                 }
                 return;
             }
@@ -222,11 +221,9 @@ namespace Redline
             }
         }
 
-        internal void ResetStorm() => storm?.Reset();
 
         internal bool StepStorm(float station, float lateral) => storm.Step(station, lateral);
 
-        internal bool PendingStrike(int index) => hazards[index].Site?.Pending == true;
 
         void BuildLevelThree()
         {
@@ -408,13 +405,13 @@ namespace Redline
             lamp.SetColor(TintId, tint);
         }
 
-        void Add(float distance, float lateral, int kind, bool strike = false)
+        void Add(float distance, float lateral, int kind)
         {
-            if (distance > track.Length - (strike ? 85 : 120)) return;
+            if (distance > track.Length - (track.IsGriefer ? 85 : 120)) return;
             var point = track.GetAtDistance(distance);
             var right = new Vector2(point.tangent.y, -point.tangent.x);
             hazards.Add(new Hazard { Position = point.point + right * lateral, Forward = point.tangent,
-                Kind = kind, Distance = distance, Lateral = lateral, Site = strike ? new StormRoad.StrikeSite() : null });
+                Kind = kind, Distance = distance, Lateral = lateral });
         }
 
         Hazard BuildObstacle(Hazard hazard)
@@ -454,8 +451,6 @@ namespace Redline
             var obstacle = Draw(name, sprite, hazard.Position, hazard.Forward, hazard.Size, Color.white, 5);
             obstacle.flipX = mirror;
             if (stormHazardMaterial) obstacle.sharedMaterial = stormHazardMaterial;
-            if (hazard.Site != null)
-                storm.BuildSite(hazard.Site, hazard.Distance, hazard.Lateral, obstacle, slab);
             return hazard;
         }
 
@@ -466,16 +461,9 @@ namespace Redline
             {
                 // All narrow-phase shapes fit in this radius, including gate rails.
                 Vector2 delta = position - h.Position;
-                if (delta.sqrMagnitude > 16 * 16 || h.Site?.Pending == true) continue;
+                if (delta.sqrMagnitude > 16 * 16) continue;
                 Vector2 right = new Vector2(h.Forward.y, -h.Forward.x);
                 float x = Vector2.Dot(delta, right), y = Vector2.Dot(delta, h.Forward);
-                // The fallen mast bridges the rubble and shoulder on the blocked side.
-                if (h.Site != null && Mathf.Abs(y) <= 1.88f && x * h.Lateral >= 0 && Mathf.Abs(x) <= h.Site.Reach + .88f)
-                {
-                    result.Impact = .68f;
-                    result.YawKick = x >= 0 ? 85 : -85;
-                    continue;
-                }
                 float radiusX = h.Size.x * .5f + .88f, radiusY = h.Size.y * .5f + 1.65f;
                 if (h.Kind == Gate)
                 {

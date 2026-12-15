@@ -224,7 +224,7 @@ Shader "Redline/Unlit"
                                 flash += _GrieferLightning.w * (1 - smoothstep(0, 256, dot(delta, delta)));
                                 weather += half3(.94, .33, .23) * StormFork(delta) * _GrieferLightning.w;
                             }
-                            float rain = StormRain(p, storm, gust) * (.52 + .48 * bands);
+                            float rain = storm > 0 ? StormRain(p, storm, gust) * (.52 + .48 * bands) : 0;
                             weather += shade * half3(.83, .38, .45) * flash;
                             weather += half3(.10, .032, .035) * rain * (.32 + .72 * storm + .56 * light + 1.25 * flash);
                         }
