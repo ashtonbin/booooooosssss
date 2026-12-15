@@ -1,47 +1,55 @@
 ﻿using UnityEngine;
 namespace Redline
 {
-    // Deliberately abrupt meme cutaway: one still image and one oversized impact.
+    // One cutaway and impact source, reused across retries.
     public sealed class CrashBurst : MonoBehaviour
     {
         RedlineBootstrap game;
         AudioSource impact;
         Texture2D image;
         float age;
-        public int EmittedParticles => 0;
         public bool ImageLoaded => image != null;
-        public static void Create(Vector3 position)
+
+        internal static CrashBurst Create(RedlineBootstrap owner)
         {
-            var go=new GameObject("Explosion image cutaway");
-            go.transform.position=position;go.AddComponent<CrashBurst>();
+            var go = new GameObject("Explosion image cutaway");
+            go.transform.SetParent(owner.transform, false);
+            var burst = go.AddComponent<CrashBurst>();
+            burst.game = owner;
+            burst.image = Resources.Load<Texture2D>("CrashExplosionImage");
+            burst.impact = go.AddComponent<AudioSource>();
+            burst.impact.playOnAwake = false;
+            burst.impact.clip = Resources.Load<AudioClip>("EntityAudio/CrashImpact");
+            return burst;
         }
-        public static void ClearAll()
+
+        internal void Show()
         {
-            foreach(var burst in FindObjectsByType<CrashBurst>(FindObjectsSortMode.None))Destroy(burst.gameObject);
-        }
-        void Start()
-        {
-            game=FindFirstObjectByType<RedlineBootstrap>();
-            image=Resources.Load<Texture2D>("CrashExplosionImage");
-            impact=gameObject.AddComponent<AudioSource>();
-            impact.clip=Resources.Load<AudioClip>("EntityAudio/CrashImpact");
-            impact.spatialBlend=0;
+            gameObject.SetActive(true);
+            age = 0;
             ApplyVolume();
-            impact.Play();Destroy(gameObject,3.2f);
+            impact.Play();
+        }
+
+        internal void Hide()
+        {
+            impact.Stop();
+            gameObject.SetActive(false);
         }
         void ApplyVolume()
         {
             // 100% retains the original impact mix.
-            impact.volume = game && !game.Muted ? game.Master * game.CrashVolume * .85f : 0;
+            impact.volume = game.Muted ? 0 : game.Master * game.CrashVolume * .85f;
         }
         void LateUpdate()
         {
             age += Time.deltaTime;
-            ApplyVolume();
+            if (age >= 3.2f) Hide();
+            else ApplyVolume();
         }
         void OnGUI()
         {
-            if(!image||!game||game.Rally.State!=RallyStage.StageState.Crashed||age>1.4f)return;
+            if (!image || age > 1.4f || Event.current.type != EventType.Repaint) return;
             int depth=GUI.depth;Color color=GUI.color;Matrix4x4 matrix=GUI.matrix;
             GUI.depth=-100;GUI.matrix=Matrix4x4.identity;GUI.color=Color.white;
             GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),image,ScaleMode.StretchToFill,false);

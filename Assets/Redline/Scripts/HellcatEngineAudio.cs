@@ -140,6 +140,7 @@ namespace Redline
         public void TriggerShift() { Interlocked.Increment(ref shiftSerial); }
         public void SetPaused(bool value) { paused = value; }
         public void SetTunnelAcoustics(float amount) { targetTunnelRoom = Mathf.Clamp01(amount); }
+        internal float TunnelAcoustics => targetTunnelRoom;
 
         void OnAudioFilterRead(float[] data, int channels)
         {
@@ -164,7 +165,7 @@ namespace Redline
             float peak = 0;
             float engineVolume = EngineVolume;
             // The recorded engine is mono at this point. Filter once per frame,
-            // downstream of the gearbox and sample cursors, only in The Void.
+            // downstream of the gearbox and sample cursors, only on the fourth stage.
             if (VoidMuffled && channels > 0)
             {
                 engineVolume *= .32f;

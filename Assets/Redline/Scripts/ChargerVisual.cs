@@ -88,12 +88,17 @@ namespace Redline
         internal static RectInt FindAlphaBounds(Texture2D texture, bool cache = true)
         {
             if (crops.TryGetValue(texture, out var cached)) return cached;
-            Color32[] pixels = texture.GetPixels32();
-            int minX = texture.width, minY = texture.height, maxX = -1, maxY = -1;
-            for (int y = 0; y < texture.height; y++)
-            for (int x = 0; x < texture.width; x++)
+            // Read the imported RGBA bank in place. Retain conversion for other formats.
+            int width = texture.width, height = texture.height;
+            bool direct = texture.format == TextureFormat.RGBA32;
+            var raw = direct ? texture.GetPixelData<Color32>(0) : default;
+            var converted = direct ? null : texture.GetPixels32();
+            int minX = width, minY = height, maxX = -1, maxY = -1;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
             {
-                if (pixels[y * texture.width + x].a <= 18) continue;
+                int i = y * width + x;
+                if ((direct ? raw[i] : converted[i]).a <= 18) continue;
                 minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x);
                 minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
             }

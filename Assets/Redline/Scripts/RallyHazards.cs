@@ -16,6 +16,7 @@ namespace Redline
             public Vector2 Position, Forward, Size;
             public int Kind;
             public float Distance, Lateral;
+            public StormRoad.StrikeSite Site;
         }
         sealed class FlarePair
         {
@@ -26,30 +27,13 @@ namespace Redline
         static readonly int TintId = Shader.PropertyToID("_Color");
         static readonly Color FlareCore = new Color(1, .10f, .08f, .95f);
         static readonly Color FlareSpill = new Color(.68f, .012f, .025f, .39f);
-        // Continue the existing clear side in each pocket, so a second rock does not demand a last-second lane change.
-        static readonly (float Distance, float Lateral)[] AdditionalGrieferRocks =
-        {
-            (44, 2.5f),
-            (243, 2.8f),
-            (303, 2.3f),
-            (468, -2.4f),
-            (532, -2.9f),
-            (909, 2.6f),
-            (974, 2.2f),
-            (1122, -2.7f),
-            (1147, -1.9f),
-            (1198, -2.9f),
-            (1382, -2.5f),
-            (1412, -2.1f),
-            (1551, 2.9f),
-            (1576, 2.6f)
-        };
+        StormRoad storm;
         readonly List<Hazard> hazards = new List<Hazard>();
         readonly List<FlarePair> flarePairs = new List<FlarePair>();
         readonly List<Object> owned = new List<Object>();
         CircuitTrack track;
         RedlineBootstrap game;
-        Material material, grieferHazardMaterial;
+        Material material, stormHazardMaterial;
         readonly Sprite[] rocks = new Sprite[RockStyles.Length];
         const int Rock = 0, Oil = 1, Fence = 2, Barrier = 3, Tree = 4, Gate = 5;
         static readonly string[] Warnings = { "ROCKS ON ROAD", "OIL SPILL", "FENCE ON ROAD", "BARRICADE", "FALLEN TREE" };
@@ -95,13 +79,15 @@ namespace Redline
             material.SetFloat("_NightEmission", .24f); owned.Add(material);
             if (track.IsGriefer)
             {
-                grieferHazardMaterial = new Material(material);
-                grieferHazardMaterial.SetFloat("_NightEmission", 0);
-                grieferHazardMaterial.SetFloat("_NightHazard", 1);
-                owned.Add(grieferHazardMaterial);
+                storm = new StormRoad(this, track, game, owned);
+                stormHazardMaterial = new Material(material);
+                stormHazardMaterial.SetFloat("_NightEmission", 0);
+                stormHazardMaterial.SetFloat("_NightHazard", 1);
+                owned.Add(stormHazardMaterial);
             }
             for (int i = 0; i < rocks.Length; i++) rocks[i] = MakeSprite(0, i);
-            oil = MakeSprite(1); fence = MakeSprite(2);
+            oil = MakeSprite(Oil);
+            if (!track.IsGriefer) fence = MakeSprite(Fence);
             slab = MakeSprite(3); glow = MakeSprite(4);
             if (track.IsLevelThree) BuildLevelThree();
             else BuildEarlierLevels();
@@ -124,10 +110,14 @@ namespace Redline
                     continue;
                 }
                 string escape = hazards[i].Lateral > 0 ? "LEFT" : "RIGHT";
-                HazardLabels[i] = Warnings[hazards[i].Kind] + " / KEEP " + escape;
+                HazardLabels[i] = (hazards[i].Site != null ? "FALLEN PYLON" : Warnings[hazards[i].Kind]) + " / KEEP " + escape;
             }
             BuildTunnel();
-            if (track.IsGriefer) BuildRoadMarkers();
+            if (track.IsGriefer)
+            {
+                BuildRoadMarkers();
+                storm.BuildTunnel(material, slab, glow);
+            }
             else BuildRoadPaint();
         }
 
@@ -151,7 +141,7 @@ namespace Redline
                 else if (track.IsGriefer)
                 {
                     if (span < 34 || span > 70 || a.Lateral * b.Lateral <= 0 ||
-                        GrieferTraffic.IsTrafficZone(middle) || track.IsGrieferRevealZone(middle)) continue;
+                        GrieferTraffic.IsTrafficZone(middle)) continue;
                     Add(middle, Mathf.Sign(a.Lateral) * .8f, Rock);
                 }
                 else if (span >= 84)
@@ -209,36 +199,34 @@ namespace Redline
             // Spacing follows the route length. Alternating intrusions make the
             // driver change line rather than cruise past tiny shoulder props.
             int[] kinds = { 0, 1, 2, 0, 2, 1 };
-            int count = track.IsGriefer ? 20 : 24;
-            for (int i = 0; i < count; i++)
-            {
-                int kind = kinds[i % kinds.Length];
-                if (track.IsGriefer && kind == 2) kind = 0;
-                float side = (i & 1) == 0 ? 1 : -1;
-                float lateral = side * (kind == 0 ? 1.5f : kind == 1 ? 1.55f : 1.7f);
-                float fraction = track.IsGriefer ? .045f + i * .045f + (i % 4 == 2 ? .013f : 0) : .035f + i * .039f;
-                float distance = track.Length * fraction;
-                if (track.IsGriefer && (GrieferTraffic.IsTrafficZone(distance) || track.IsGrieferRevealZone(distance)))
-                    continue;
-                // Lead into selected obstacles on the same side, leaving the longer gap for changing lanes.
-                if (!track.IsGriefer && (i % 4 == 1 || i % 4 == 2))
-                    Add(distance - (27 + i % 7), side * (2.1f + .2f * (i % 5)), 0);
-                Add(distance, lateral, kind);
-            }
             if (track.IsGriefer)
             {
-                foreach (var placement in AdditionalGrieferRocks)
+                // Keep the clear side consistent through a pocket. Reserve the
+                // traffic crossings and leave the first metres of both portals clear.
+                foreach (var site in StormRoad.Layout)
                 {
-                    if (GrieferTraffic.IsTrafficZone(placement.Distance) || track.IsGrieferRevealZone(placement.Distance))
-                        continue;
-                    if (hazards.Exists(hazard => Mathf.Abs(hazard.Distance - placement.Distance) < 24))
-                        continue;
-                    Add(placement.Distance, placement.Lateral, 0);
+                    if (GrieferTraffic.IsTrafficZone(site.distance)) continue;
+                    Add(site.distance, site.lateral, site.oil ? Oil : Rock, site.strike);
                 }
-                // The stage's warning display uses the first hazard ahead by distance.
-                hazards.Sort((first, second) => first.Distance.CompareTo(second.Distance));
+                return;
+            }
+            for (int i = 0; i < 24; i++)
+            {
+                int kind = kinds[i % kinds.Length];
+                float side = (i & 1) == 0 ? 1 : -1;
+                float lateral = side * (kind == Rock ? 1.5f : kind == Oil ? 1.55f : 1.7f);
+                float distance = track.Length * (.035f + i * .039f);
+                if (i % 4 == 1 || i % 4 == 2)
+                    Add(distance - (27 + i % 7), side * (2.1f + .2f * (i % 5)), Rock);
+                Add(distance, lateral, kind);
             }
         }
+
+        internal void ResetStorm() => storm?.Reset();
+
+        internal bool StepStorm(float station, float lateral) => storm.Step(station, lateral);
+
+        internal bool PendingStrike(int index) => hazards[index].Site?.Pending == true;
 
         void BuildLevelThree()
         {
@@ -365,6 +353,7 @@ namespace Redline
             var mesh = new Mesh { name = cold ? "Pass edge marks" : "Highway markings" };
             owned.Add(mesh);
             mesh.SetVertices(points); mesh.SetColors(colors); mesh.SetTriangles(indices, 0);
+            mesh.UploadMeshData(true);
             var paint = new GameObject(mesh.name);
             paint.transform.SetParent(transform, false);
             paint.transform.localPosition = Vector3.back * .03f;
@@ -419,13 +408,13 @@ namespace Redline
             lamp.SetColor(TintId, tint);
         }
 
-        void Add(float distance, float lateral, int kind)
+        void Add(float distance, float lateral, int kind, bool strike = false)
         {
-            if (distance > track.Length - 120) return;
+            if (distance > track.Length - (strike ? 85 : 120)) return;
             var point = track.GetAtDistance(distance);
             var right = new Vector2(point.tangent.y, -point.tangent.x);
             hazards.Add(new Hazard { Position = point.point + right * lateral, Forward = point.tangent,
-                Kind = kind, Distance = distance, Lateral = lateral });
+                Kind = kind, Distance = distance, Lateral = lateral, Site = strike ? new StormRoad.StrikeSite() : null });
         }
 
         Hazard BuildObstacle(Hazard hazard)
@@ -464,7 +453,9 @@ namespace Redline
             MinimumClearWidth = Mathf.Min(MinimumClearWidth, track.roadHalfWidth + Mathf.Abs(hazard.Lateral) - hazard.Size.x * .5f);
             var obstacle = Draw(name, sprite, hazard.Position, hazard.Forward, hazard.Size, Color.white, 5);
             obstacle.flipX = mirror;
-            if (grieferHazardMaterial) obstacle.sharedMaterial = grieferHazardMaterial;
+            if (stormHazardMaterial) obstacle.sharedMaterial = stormHazardMaterial;
+            if (hazard.Site != null)
+                storm.BuildSite(hazard.Site, hazard.Distance, hazard.Lateral, obstacle, slab);
             return hazard;
         }
 
@@ -473,8 +464,18 @@ namespace Redline
             var result = new HazardSurface { GripMultiplier = 1 };
             foreach (var h in hazards)
             {
-                Vector2 delta = position - h.Position, right = new Vector2(h.Forward.y, -h.Forward.x);
+                // All narrow-phase shapes fit in this radius, including gate rails.
+                Vector2 delta = position - h.Position;
+                if (delta.sqrMagnitude > 16 * 16 || h.Site?.Pending == true) continue;
+                Vector2 right = new Vector2(h.Forward.y, -h.Forward.x);
                 float x = Vector2.Dot(delta, right), y = Vector2.Dot(delta, h.Forward);
+                // The fallen mast bridges the rubble and shoulder on the blocked side.
+                if (h.Site != null && Mathf.Abs(y) <= 1.88f && x * h.Lateral >= 0 && Mathf.Abs(x) <= h.Site.Reach + .88f)
+                {
+                    result.Impact = .68f;
+                    result.YawKick = x >= 0 ? 85 : -85;
+                    continue;
+                }
                 float radiusX = h.Size.x * .5f + .88f, radiusY = h.Size.y * .5f + 1.65f;
                 if (h.Kind == Gate)
                 {
@@ -570,7 +571,7 @@ namespace Redline
             return lamp;
         }
 
-        SpriteRenderer Draw(string title, Sprite sprite, Vector2 position, Vector2 forward, Vector2 size, Color tint, int order, bool emissive = false)
+        internal SpriteRenderer Draw(string title, Sprite sprite, Vector2 position, Vector2 forward, Vector2 size, Color tint, int order, bool emissive = false)
         {
             var child = new GameObject(title); child.transform.SetParent(transform, false);
             child.transform.position = new Vector3(position.x, position.y, -order * .01f);
@@ -722,8 +723,11 @@ namespace Redline
                 else c=new Color(1+noise*.07f,1+noise*.07f,1+noise*.07f,1);
                 pixels[y*n+x]=c;
             }
-            texture.SetPixels(pixels); texture.Apply(true,false); owned.Add(texture);
-            var sprite=Sprite.Create(texture,new Rect(0,0,n,n),Vector2.one*.5f,n); owned.Add(sprite); return sprite;
+            texture.SetPixels(pixels); owned.Add(texture);
+            texture.Apply(true, true);
+            var sprite = Sprite.Create(texture, new Rect(0,0,n,n), Vector2.one*.5f, n, 0, SpriteMeshType.FullRect);
+            owned.Add(sprite);
+            return sprite;
         }
 
         static Color BarrierPixel(float x, float y, float noise)

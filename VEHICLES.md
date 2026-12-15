@@ -7,6 +7,7 @@ Choose **Vehicles**, use the arrows or A and D to browse, then select a car. Gam
 | Lexus IS 500 | Start | 80 mph | 10.7 m/s² | 15 m/s² | 100% | 100% | 100 ms |
 | Mercedes-AMG C 63 S | Finish Level 2 | 86 mph | 11.6 m/s² | 16.5 m/s² | 110% | 112% | 80 ms |
 | Dodge Viper | Finish Level 3 | 92 mph | 12.5 m/s² | 18 m/s² | 120% | 124% | 60 ms |
+| Lamborghini Revuelto | Finish ??? | 132 mph | 21.5 m/s² | 31 m/s² | 120% | 215% | 28 ms |
 
 These are arcade settings relative to the original handling. The shared controller and transmission use `VehicleSpec.cs`. Traffic retains its original sprite. Level rules and medal targets are identical for all vehicles.
 
@@ -21,7 +22,7 @@ Timing starts with the first throttle input and stops when the automatic finish 
 | 3 | 1:41 | 1:52 |
 | 4 | 2:48 | 3:21 |
 
-Admin access is temporary. **Leave admin** restores the last normal selection, disables noclip and returns to Standard. Admin, noclip, test input and mid-run recovery prevent new rally records, medals and unlocks for that run. Retrying from the checkpoint in The Void counts as practice. Start the level from the menu for a fresh attempt.
+Admin access is temporary. **Leave admin** restores the last normal selection, disables noclip and returns to Standard. Admin, noclip, test input and mid-run recovery prevent new rally records, medals and unlocks for that run. Retrying from the checkpoint in **???** counts as practice. Start the level from the menu for a fresh attempt.
 
 **Start → Modifiers** offers randomized obstacles, a time limit set to the silver target, a one-second off-road allowance and Level 2 lightning. The default uses the authored layout and original timers, with lightning on. Retrying preserves the current layout. Returning to the menu and starting a randomized stage rolls a new one.
 
@@ -34,6 +35,7 @@ The game reads 48 kHz mono PCM loops from `Assets/Redline/Resources/EngineAudio/
 | LexusIS500 | [Lexus IS 500](https://www.youtube.com/shorts/pMJB2K3809Y) | 8 RPM loops and the limiter from 1.868–2.259 s |
 | AMGC63S | [Mercedes-AMG C 63 S](https://www.youtube.com/shorts/P9oGnAiPOQI) | 9 RPM loops from the first 8 s |
 | DodgeViper | [Dodge Viper](https://www.youtube.com/shorts/ybtzMuZuTqM) | 8 RPM loops from 0.012–1.365 and 6.52–9.948 s, with shift pops and outro excluded |
+| Revuelto | [Lamborghini Revuelto](https://www.youtube.com/shorts/aiW1e--LSAM) | 12 RPM loops and a limiter |
 
 For a future recording, use `rpm_NNNN.wav` and import as Decompress On Load. A vehicle with a recorded limiter uses `limiter.wav`. The old Hellcat material at the root of EngineAudio is separate from the vehicle banks.
 

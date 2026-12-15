@@ -17,17 +17,17 @@ namespace Redline
             public string unityVersion, graphicsDevice;
             public float durationSeconds, trackLength, endpointSeparation, headlightReach;
             public int hazards, oilSpills, rocks, fences;
-            public bool waitsForGas, startsOnGas, pauseFreezesChase, oilAffectsCar, rockAffectsCar;
+            public bool waitsForGas, startsOnGas, pauseFreezesStage, oilAffectsCar, rockAffectsCar;
             public bool originalCircuitAvailable, tunnelTakesControl, tunnelCompletes;
             public bool homeInfo, pauseInfo, originalLevelTwo;
-            public bool fogCatchesStoppedCar, hairpinInstructionSeen, hazardInstructionSeen;
+            public bool stoppedCarSafe, hairpinInstructionSeen, hazardInstructionSeen;
             public bool largerRoad, largerHazards, obstacleWarningVisible;
             public bool restrictedCountdownStarts, restrictedCountdownPauses, restrictedReturnResets, restrictedExpiryCrashes;
             public int turnGroups;
             public float roadWidth, longestStraightMeters, minimumRockWidth, minimumOilWidth, minimumFenceWidth;
             public float restrictedAtStart, restrictedAfterPause, restrictedAtExpiry;
             public string obstacleWarning;
-            public float stationaryElapsed, stationaryFogDelta, launchElapsed, launchSpeedMph;
+            public float stationaryElapsed, launchElapsed, launchSpeedMph;
             public float oilGripMultiplier, oilDrag, rockImpact, maximumTurnWithin60MetersDegrees;
             public string firstPaceNote, finishState;
             public List<string> screenshots = new List<string>();
@@ -143,9 +143,7 @@ namespace Redline
             Require(!game.Menu.ShowingInfo && !game.Paused, "Info leaked through the return to the menu.");
             game.Menu.ShowLevels();
             Require(game.Menu.ShowingStages && !game.Started, "Start must first show level selection.");
-            Require(!game.Menu.GrieferEnabled, "Griefer must be off on launch.");
             yield return new WaitForEndOfFrame(); Capture("level-select.png"); yield return null;
-            bool joeyBefore = MainMenu.JoeyEnabled;
             Require(game.Menu.Admin && !game.Menu.OriginalLevelTwo, "The road comparison should default to off.");
             game.Menu.ToggleOriginalLevelTwo();
             game.Menu.StartGriefer();
@@ -157,23 +155,14 @@ namespace Redline
             game.Menu.ToggleOriginalLevelTwo();
             Require(!game.Menu.OriginalLevelTwo, "Comparison enabled without admin.");
             game.Menu.StartGriefer();
-            Require(game.Started && game.Track.ForwardGriefer && game.Rally.Traffic && !game.Rally.ChaseEnabled,
+            Require(game.Started && game.Track.ForwardGriefer && game.Rally.Traffic,
                 "Level 2 must keep traffic and start without the pursuer.");
             game.TogglePause();
-            game.Rally.ToggleChase();
-            Require(game.Rally.ChaseEnabled && game.GetComponent<RoadEntity>().IsGrieferActive
-                && game.Rally.FogGap > 50, "Enabling Griefer must put it safely behind the car.");
-            game.Rally.ToggleChase();
-            Require(!game.Rally.ChaseEnabled && float.IsPositiveInfinity(game.Rally.FogGap)
-                && MainMenu.JoeyEnabled == joeyBefore, "Turning Griefer off must leave Joey unchanged.");
             game.Rally.ReturnToMenu();
             game.Menu.ShowLevels();
             game.Menu.StartLevelThree();
-            Require(game.Track.IsLevelThree && !game.Rally.ChaseEnabled && game.Rally.Traffic,
+            Require(game.Track.IsLevelThree && game.Rally.Traffic,
                 "Level 3 must have traffic and no pursuer.");
-            game.Rally.ToggleChase();
-            Require(!game.Rally.ChaseEnabled && MainMenu.JoeyEnabled == joeyBefore && !game.Menu.GrieferEnabled,
-                "Level 3 must ignore chase toggles without changing either preference.");
             var course = game.Rally.Hazards;
             Require(game.Car.Hazards == course, "Disabling noclip must restore hazards.");
             Require(course.HazardCount == 90 && course.GateCount == 30 && course.MinimumClearWidth >= 3f,
@@ -202,7 +191,7 @@ namespace Redline
                     "Both gate rails must register impacts.");
             }
             game.Rally.Restart();
-            Require(game.Track.IsLevelThree && !game.Rally.ChaseEnabled && game.Rally.GatesCleared == 0
+            Require(game.Track.IsLevelThree && game.Rally.GatesCleared == 0
                 && game.Rally.TimeLeft == RallyStage.LevelThreeLimit, "Retry must reset the Level 3 clock and gates.");
             yield return new WaitForEndOfFrame(); Capture("level-3-start.png"); yield return null;
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--capture-world") >= 0)
@@ -247,14 +236,7 @@ namespace Redline
             game.Rally.ReturnToMenu();
             game.Menu.ShowLevels();
             game.Menu.StartRace();
-            Require(!game.Track.IsGriefer && game.Rally.ChaseEnabled == joeyBefore, "Level 1 must use Joey's own setting.");
-            // Exercise the pursuit even if it is disabled in the player's save.
-            if (!joeyBefore)
-            {
-                MainMenu.JoeyEnabled = true;
-                game.Rally.Restart();
-            }
-            Require(game.GetComponent<RoadEntity>().ArtworkLoaded,"The supplied entity faces must load.");
+            Require(game.Track.Layout == Course.Level1 && game.Rally.Traffic, "Missing introductory road or traffic.");
             game.Car.ExternalInput = true;
             game.Car.TestInput = Vector3.zero;
             Require(game.IsRally && game.Track.IsRally && game.Atmosphere.IsEnabled,
@@ -314,13 +296,11 @@ namespace Redline
             report.largerHazards=report.minimumRockWidth>=3.5f && report.minimumOilWidth>=7 && report.minimumFenceWidth>=6;
             Require(report.hazards>=18 && report.largerHazards,"Road hazards must be larger and require meaningful line choices.");
 
-            float fogBefore = game.Rally.FogDistance;
             yield return new WaitForSecondsRealtime(.65f);
             report.stationaryElapsed = game.Rally.Elapsed;
-            report.stationaryFogDelta = Mathf.Abs(game.Rally.FogDistance - fogBefore);
             report.waitsForGas = !game.Rally.HasStarted && game.Rally.State.ToString() == "WaitingForThrottle"
-                && report.stationaryElapsed < .001f && report.stationaryFogDelta < .001f && game.Car.SpeedMph < .01f;
-            Require(report.waitsForGas, "Stage time, chasing fog and car must wait for the first gas input.");
+                && report.stationaryElapsed < .001f && game.Car.SpeedMph < .01f;
+            Require(report.waitsForGas, "Stage time and car must wait for the first gas input.");
             yield return new WaitForEndOfFrame();
             Capture("night-waiting-for-gas.png");
             yield return null;
@@ -330,13 +310,9 @@ namespace Redline
             report.launchElapsed = game.Rally.Elapsed;
             report.launchSpeedMph = game.Car.SpeedMph;
             report.startsOnGas = game.Rally.HasStarted && report.launchElapsed > .5f
-                && game.Rally.FogDistance > fogBefore && report.launchSpeedMph > 5;
-            Require(report.startsOnGas, "Gas must start driving, stage time and the pursuing fog together.");
+                && report.launchSpeedMph > 5;
+            Require(report.startsOnGas, "Gas must start driving and stage time together.");
             report.firstPaceNote = game.Rally.CurrentNote;
-            var presenceSource=game.GetComponent<AudioSource>();
-            Require(presenceSource && presenceSource.clip && presenceSource.loop && presenceSource.isPlaying,
-                "The entity presence must be a continuous playing loop.");
-            Require(presenceSource.volume<=.321f,"The presence sound must remain below its restrained volume cap.");
             Require(!string.IsNullOrWhiteSpace(report.firstPaceNote), "The co-driver text must announce the next road instruction.");
             yield return new WaitForEndOfFrame();
             Capture("night-launch.png");
@@ -346,14 +322,14 @@ namespace Redline
             game.Menu.ShowInfo();
             Require(!game.Menu.ShowingInfo, "Info opened during active driving.");
             game.TogglePause();
-            float pausedTime = game.Rally.Elapsed, pausedFog = game.Rally.FogDistance;
+            float pausedTime = game.Rally.Elapsed;
             Vector3 pausedPosition = game.Car.transform.position;
             game.Menu.ShowInfo();
             Require(game.Menu.ShowingInfo && game.Paused, "Pause menu did not open Info.");
             yield return new WaitForSecondsRealtime(.2f);
-            report.pauseFreezesChase = Mathf.Abs(game.Rally.Elapsed - pausedTime) < .001f
-                && Mathf.Abs(game.Rally.FogDistance - pausedFog) < .001f;
-            Require(report.pauseFreezesChase, "Pause must freeze stage time and the fog chase.");
+            report.pauseFreezesStage = Mathf.Abs(game.Rally.Elapsed - pausedTime) < .001f
+                && (game.Car.transform.position - pausedPosition).sqrMagnitude < .001f;
+            Require(report.pauseFreezesStage, "Pause must freeze stage time and vehicle position.");
             game.TogglePause();
             report.pauseInfo = game.Paused && game.Car.Paused && !game.Menu.ShowingInfo && game.Car.transform.position == pausedPosition;
             Require(report.pauseInfo, "Closing Info must return to pause without moving the car.");
@@ -388,7 +364,6 @@ namespace Redline
             yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             report.restrictedReturnResets=!game.Rally.RestrictedActive && Mathf.Abs(game.Rally.RestrictedSecondsRemaining - 2f)<.001f;
             Require(report.restrictedReturnResets,"Returning to the road must clear and reset the warning.");
-            // A fresh run gives the driver the full two seconds before Joey could catch up.
             game.Rally.Restart();
             game.Car.ExternalInput = true;
             game.Car.TestInput = new Vector3(1,0,0);
@@ -549,19 +524,9 @@ namespace Redline
             game.Car.TestInput = new Vector3(0,1,0);
             yield return new WaitForSecondsRealtime(.4f);
             game.Car.TestInput = Vector3.zero;
-            bool fogCaptured = false;
-            float fogWait = Time.realtimeSinceStartup;
-            while (game.Rally.State.ToString() == "Racing" && Time.realtimeSinceStartup-fogWait < 27)
-            {
-                if (!fogCaptured && game.Rally.FogGap < 30)
-                {
-                    yield return new WaitForEndOfFrame(); Capture("fog-closing.png"); yield return null;
-                    fogCaptured = true;
-                }
-                yield return null;
-            }
-            report.fogCatchesStoppedCar = game.Rally.State.ToString() == "Caught";
-            Require(report.fogCatchesStoppedCar, "The following fog must eventually catch a stopped driver.");
+            yield return new WaitForSecondsRealtime(4);
+            report.stoppedCarSafe = game.Rally.State == RallyStage.StageState.Racing;
+            Require(report.stoppedCarSafe, "Level 1 must allow a stationary driver to remain on the grid.");
         }
 
         void CheckSettings()

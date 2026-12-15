@@ -53,6 +53,7 @@ namespace Redline
         float steeringTarget, yawRate, roll, pitch, previousRoll, previousPitch;
         float exitSpeed;
         TrailRenderer leftTrail, rightTrail;
+        Material trailMaterial;
 
         StageIntro intro;
         public void Build(CircuitTrack track)
@@ -62,6 +63,7 @@ namespace Redline
             Visual = ChargerVisual.Create(transform, Spec);
             Engine = gameObject.AddComponent<HellcatEngineAudio>();
             ConfigureVehicle(VehicleSpec.All[0]);
+            trailMaterial = new Material(Resources.Load<Shader>("RedlineUnlit"));
             leftTrail = MakeTrail(-.81f);
             rightTrail = MakeTrail(.81f);
             Smoke = gameObject.AddComponent<TireSmoke>();
@@ -82,12 +84,17 @@ namespace Redline
             go.transform.SetParent(transform, false);
             go.transform.localPosition = new Vector3(x, -1.6f, .05f);
             var t = go.AddComponent<TrailRenderer>();
-            t.material = new Material(Resources.Load<Shader>("RedlineUnlit"));
+            t.sharedMaterial = trailMaterial;
             t.startColor = new Color(.045f, .046f, .04f, .29f);
             t.endColor = new Color(.045f, .046f, .04f, 0);
             t.startWidth = .27f; t.endWidth = .23f; t.time = 24;
             t.minVertexDistance = .3f; t.sortingOrder = 5; t.emitting = false;
             return t;
+        }
+
+        void OnDestroy()
+        {
+            if (trailMaterial) Destroy(trailMaterial);
         }
 
         public void ResetToStart()

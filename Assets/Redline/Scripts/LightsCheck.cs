@@ -14,7 +14,7 @@ namespace Redline
             public string error = "";
             public int[] introFrames = new int[VehicleSpec.All.Length];
             public int cameraReturns, retries, brakeCycles;
-            public int roadSamples, alignedHazards;
+            public int roadSamples, alignedHazards, stormDeaths;
             public float maxCameraDegreesPerSecond, maxRoadAngle, minCarY = 1, maxCarY;
         }
 
@@ -129,31 +129,34 @@ namespace Redline
             // Noclip isolates framing here. The rally driving check handles collisions.
             for (int i = 0; i < 5; i++) game.Menu.PressSettings(i * .2);
             game.Menu.ToggleNoclip();
-            if (!game.Menu.GrieferEnabled) game.Menu.ToggleGriefer();
+            game.Menu.LightningEnabled = true;
             game.StartLevel(Course.Level2);
             var track = game.Track;
             Require(track.ForwardGriefer && Mathf.Abs(track.Length - 1860) < .2f, "Wrong Level 2 road.");
             var hazards = stage.Hazards;
+            var room = game.transform.Find("Storm acoustics");
+            var rain = room.Find("Rain").GetComponent<AudioSource>();
+            var lowPass = rain.GetComponent<AudioLowPassFilter>();
+            float rainOutside = 0;
             for (int i = 0; i < hazards.HazardCount; i++)
             {
                 var p = hazards.HazardPositions[i];
                 var hit = hazards.Sample(p);
                 var nearest = track.GetNearest(p);
-                Require((hit.Impact > 0 || hit.IsOil) && Mathf.Abs(nearest.distance - Mathf.Abs(hazards.HazardLateral(i))) < .02f
+                Require((hazards.PendingStrike(i) ? hit.Impact == 0 : hit.Impact > 0 || hit.IsOil) && Mathf.Abs(nearest.distance - Mathf.Abs(hazards.HazardLateral(i))) < .02f
                     && Mathf.Abs(nearest.progress * track.Length - hazards.HazardDistances[i]) < .15f,
                     "Obstacle and collision footprint disagree on the bend.");
                 report.alignedHazards++;
             }
             Vector2 previous = view.transform.up;
             car.TestInput = Vector3.right;
-            var entity = game.GetComponent<RoadEntity>();
-            bool bendShot = false;
+            int shot = 0;
+            float[] stations = { 454, 587, 817, 953, 1105, 1122, 1580 };
+            string[] frames = { "strike", "sweeping-bend", "inlet", "tunnel", "outlet", "catastrophe", "surge" };
             var presented = new WaitForEndOfFrame();
-            for (float s = 5; s < track.Length - 90; s += car.Spec.TopMps * Time.captureDeltaTime)
+            for (float s = 5; s < track.Length - 75; s += car.Spec.TopMps * Time.captureDeltaTime)
             {
                 car.RollingStart(track.GetAtDistance(s), car.Spec.TopMps);
-                // The fog is advanced in physics and the sprite in LateUpdate.
-                // Compare their positions only after the same frame is presented.
                 yield return presented;
                 Vector2 up = view.transform.up;
                 float turn = Vector2.Angle(previous, up) / Time.deltaTime;
@@ -168,17 +171,60 @@ namespace Redline
                 report.minCarY = Mathf.Min(report.minCarY, y);
                 report.maxCarY = Mathf.Max(report.maxCarY, y);
                 report.roadSamples++;
-                Require((entity.WorldPosition - game.Atmosphere.FogWorldPosition).sqrMagnitude < .001f &&
-                    Vector2.Dot(player - entity.WorldPosition, up) > 0, "Griefer or his light left the pursuit.");
-                if (capture && !bendShot && s > 587)
+                if (s > 720 && s < 790) rainOutside = Mathf.Max(rainOutside, rain.volume);
+                if (s > 925 && s < 985)
                 {
-                    RallyPlayerCheck.CaptureFrame(view, Path.Combine(directory, "sweeping-bend.png"));
-                    bendShot = true;
+                    Require(lowPass.cutoffFrequency < 400 && rain.volume <= rainOutside * .22f &&
+                        car.Engine.TunnelAcoustics > .6f, "Tunnel did not isolate the road audio.");
+                }
+                if (s > 1180 && s < 1190)
+                    Require(lowPass.cutoffFrequency > 9000 && car.Engine.TunnelAcoustics == 0, "Exit left the storm muffled.");
+                if (capture && shot < stations.Length && s >= stations[shot])
+                {
+                    RallyPlayerCheck.CaptureFrame(view, Path.Combine(directory, frames[shot] + ".png"));
+                    shot++;
                 }
             }
             Require(report.roadSamples > 600 && report.maxCameraDegreesPerSecond < 40 && report.maxRoadAngle < 15
                 && report.minCarY > .24f && report.maxCarY < .49f, "Unstable road framing.");
+            for (int i = 0; i < hazards.HazardCount; i++)
+                Require(!hazards.PendingStrike(i) && (hazards.Sample(hazards.HazardPositions[i]).Impact > 0 ||
+                    hazards.HazardKinds[i] == 1), "Storm wreckage did not settle.");
+            game.Rally.Restart();
+            int pending = 0;
+            for (int i = 0; i < hazards.HazardCount; i++)
+                if (hazards.PendingStrike(i)) pending++;
+            Require(pending == 5, "Retry did not re-arm all five pylons.");
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                for (float s = 65; s <= 975; s += 65)
+                {
+                    car.RollingStart(track.GetAtDistance(s), 24);
+                    yield return presented;
+                }
+                Require(car.Engine.TunnelAcoustics > .6f, "Missing tunnel reflections on retry.");
+                game.Menu.ToggleNoclip();
+                var wall = track.GetAtDistance(980);
+                wall.point += new Vector2(wall.tangent.y, -wall.tangent.x) * (track.roadHalfWidth + track.sidewalkWidth);
+                car.RollingStart(wall, 24);
+                yield return presented;
+                Require(stage.State == RallyStage.StageState.Crashed && !rain.isPlaying &&
+                    car.Engine.TunnelAcoustics == 0, "Wall impact left tunnel audio active.");
+                report.stormDeaths++;
+                game.Menu.ToggleNoclip();
+                stage.Restart();
+                yield return presented;
+                Require(game.GetComponentsInChildren<CrashBurst>(true).Length == 1 &&
+                    room.GetComponentsInChildren<AudioSource>().Length == 4 && car.Engine.TunnelAcoustics == 0,
+                    "Retry leaked audio or crash objects.");
+            }
+            game.ReturnToMenu();
+            Require(!rain.isPlaying && car.Engine.TunnelAcoustics == 0, "Storm audio continued in menu.");
             game.StartLevel(Course.Level1);
+            Require(Shader.GetGlobalVector("_StormState") == Vector4.zero, "Storm leaked into Level 1.");
+            // Returning through the menu starts Level 1's own seven-degree intro roll.
+            for (int i = 0; game.Intro.Active && i < 100; i++) yield return null;
+            Require(!game.Intro.Active, "Level 1 intro stuck after the storm.");
             Require(Quaternion.Angle(view.transform.rotation, Quaternion.identity) < .01f, "Road camera leaked into Level 1.");
         }
 

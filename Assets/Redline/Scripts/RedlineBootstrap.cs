@@ -17,9 +17,6 @@ namespace Redline
         public NightAtmosphere Atmosphere { get; private set; }
         public StageIntro Intro { get; } = new StageIntro();
         public bool IsRally => Track && Track.IsRally;
-        public float HairpinReveal => Started && !Overview && Track && Track.IsGriefer && Rally
-            && Rally.ChaseEnabled && Rally.State == RallyStage.StageState.Racing
-            ? Track.GrieferRevealWeight(Rally.ProgressDistance) : 0;
         public bool Started { get; private set; }
         public bool Paused { get; private set; }
         public bool Overview { get; private set; }
@@ -105,7 +102,6 @@ namespace Redline
             Atmosphere = gameObject.AddComponent<NightAtmosphere>();
             Atmosphere.Initialize(this); Atmosphere.SetEnabled(true);
             Rally = gameObject.AddComponent<RallyStage>(); Rally.Initialize(this);
-            gameObject.AddComponent<RoadEntity>().Initialize(this);
             BestLap = PlayerPrefs.GetFloat("Redline.BestLap", 0);
             Master = PlayerPrefs.GetFloat("Redline.Master", .8f);
             Rumble = PlayerPrefs.GetFloat("Redline.Rumble", 1);
@@ -120,6 +116,7 @@ namespace Redline
         {
             bool retry = Started;
             Intro.Cancel();
+            Atmosphere.StopStorm();
             Car.ResetToStart();
             View.transform.SetPositionAndRotation(Car.RenderPosition + new Vector3(0,0,-10), Quaternion.identity);
             View.orthographicSize = 26; cameraVelocity = Vector3.zero;
@@ -155,8 +152,8 @@ namespace Redline
             {
                 var old = Track;
                 old.gameObject.SetActive(false);
-                string trackName = layout == Course.Level4 ? "The Void" : layout == Course.Level3 ? "Teal pass" : layout == Course.Level2 ?
-                    "Griefer road" : rally ? "Night rally road" : "Blacktop circuit";
+                string trackName = layout == Course.Level4 ? MainMenu.HiddenStageName : layout == Course.Level3 ? "Teal pass" : layout == Course.Level2 ?
+                    "Storm road" : rally ? "Night rally road" : "Blacktop circuit";
                 Track = new GameObject(trackName).AddComponent<CircuitTrack>();
                 Track.transform.SetParent(transform,false);
                 Track.Nightmare = rally && Menu.Nightmare;
@@ -167,7 +164,6 @@ namespace Redline
                 Rally.ConfigureRoute();
             }
             Atmosphere.SetEnabled(rally);
-            GetComponent<RoadEntity>().RefreshArtwork();
             View.transform.position = Car.RenderPosition + new Vector3(0,7,-10);
             View.orthographicSize = 26; cameraVelocity = Vector3.zero;
             lastProgress = Track.GetNearest(Car.transform.position).progress;
@@ -179,8 +175,10 @@ namespace Redline
             View.transform.rotation = Quaternion.identity;
             SaveMix(); Started = false; Paused = false; Overview = false;
             Car.Running = false; Car.Paused = false; Car.Engine.SetPaused(true);
+            Atmosphere.StopStorm();
             if (Rally.Void) Rally.Void.Leave();
             if (Rally.Traffic) Rally.Traffic.StopTraffic();
+            Rally.ClearCrash();
             Car.ExternalInput = false; Car.TestInput = Vector3.zero;
             Menu.ShowHome();
         }
@@ -189,7 +187,7 @@ namespace Redline
         {
             if (Paused && Menu.ShowingInfo) { Menu.CloseInfo(); return; }
             if (!Started || Intro.Active || (Track.IsVoid && Rally.State == RallyStage.StageState.Tunnel)) return;
-            if (IsRally && (Rally.State == RallyStage.StageState.Finished || Rally.State == RallyStage.StageState.Caught || Rally.State==RallyStage.StageState.Crashed)) return;
+            if (IsRally && (Rally.State == RallyStage.StageState.Finished || Rally.State==RallyStage.StageState.Crashed)) return;
             Paused = !Paused; Car.Paused = Paused;
             Car.Engine.SetPaused(Paused);
             if (!Paused) SaveMix();
@@ -277,7 +275,7 @@ namespace Redline
             View.transform.SetPositionAndRotation(roadCameraCenter, Quaternion.Euler(0, 0, roadCameraAngle));
         }
 
-        void FollowGrieferRoad(float dt)
+        void FollowStormRoad(float dt)
         {
             if (Paused || dt <= 0) return;
             // Project the rendered pose onto the same section used for collisions.
@@ -294,15 +292,8 @@ namespace Redline
             Quaternion rotation = Quaternion.Euler(0, 0, roadCameraAngle);
 
             const float followTime = .14f;
-            // Give the camera a longer run-in than the brief reflected light.
-            // At high speed the pursuer can be more than 40 m behind.
-            float reveal = Rally.ChaseEnabled && Rally.State == RallyStage.StageState.Racing
-                ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(505, 572, station)) *
-                  Mathf.SmoothStep(0, 1, Mathf.InverseLerp(690, 610, station)) : 0;
-            float size = 26 + .235f * speed + reveal * Mathf.Clamp(Rally.FogGap - 21, 5, 12);
-            // Compensate for forward travel during smoothing. Keep some lateral
-            // movement on screen and ease out for the existing pursuit reveal.
-            float lead = Mathf.Lerp(5.2f + .135f * speed, 2.5f, reveal);
+            float size = 26 + .235f * speed;
+            float lead = 5.2f + .135f * speed;
             Vector2 center = Vector2.Lerp(player, Track.GetAtDistance(station).point, .44f);
             Vector3 target = (Vector3)center + rotation * Vector3.up * (lead + speed * followTime);
             if (Overview)
@@ -311,7 +302,6 @@ namespace Redline
                 size = Mathf.Max(Track.Bounds.size.y, Track.Bounds.size.x / View.aspect) * .56f;
             }
             target.z = -10;
-            // Keep the base pose separate from Griefer's per-frame rumble.
             roadCameraCenter = Vector3.SmoothDamp(roadCameraCenter, target, ref cameraVelocity,
                 Overview ? .24f : followTime, Mathf.Infinity, dt);
             View.orthographicSize = Mathf.Lerp(View.orthographicSize, size, 1 - Mathf.Exp(-dt * 5));
@@ -321,16 +311,14 @@ namespace Redline
         void LateUpdate()
         {
             if (!Car || !View || Intro.Active) return;
-            float reveal = HairpinReveal;
             // During fixed-rate capture, follow the same clock as the moving car.
             float cameraDelta = Time.captureDeltaTime > 0 ? Time.deltaTime : Time.unscaledDeltaTime;
             if (Track.ForwardGriefer && Started)
             {
-                FollowGrieferRoad(cameraDelta);
+                FollowStormRoad(cameraDelta);
                 return;
             }
             float targetSize = Overview ? Mathf.Max(Track.Bounds.size.y * .56f, Track.Bounds.size.x / View.aspect * .56f) : Mathf.Lerp(26, 38, Car.SpeedMph / 203f);
-            targetSize += 5 * reveal;
             float pursuit = Rally && Rally.Void ? Rally.Void.Chase : 0;
             targetSize += 7 * pursuit;
             View.orthographicSize = Mathf.Lerp(View.orthographicSize, targetSize, 1 - Mathf.Exp(-cameraDelta * 5));
@@ -344,14 +332,15 @@ namespace Redline
                 float depth = Mathf.Max(0, Vector2.Dot((Vector2)target - portal, axis));
                 target -= (Vector3)axis * (depth * depth / (14 + depth));
             }
-            if (reveal > 0 && Atmosphere)
-            {
-                // Keep the car and the real road-following pursuer in the same shot.
-                Vector2 towardGriefer = Atmosphere.FogWorldPosition - (Vector2)target;
-                target += (Vector3)Vector2.ClampMagnitude(towardGriefer * reveal * .32f, 11);
-            }
             target.z = -10;
             View.transform.position = Vector3.SmoothDamp(View.transform.position, target, ref cameraVelocity, Overview ? .24f : .16f, Mathf.Infinity, cameraDelta);
+            if (Started && !Paused && !Overview && Rally && Rally.Void && Rally.State == RallyStage.StageState.Racing)
+            {
+                var stage = Rally.Void;
+                float rumble = .052f * stage.Proximity * stage.Proximity + .047f * stage.ImpactPulse;
+                View.transform.position += new Vector3(Mathf.Sin(Time.time * 47) + .4f * Mathf.Sin(Time.time * 79),
+                    Mathf.Sin(Time.time * 53), 0) * (rumble * Mathf.Min(1, Time.deltaTime * 60));
+            }
         }
     }
 }

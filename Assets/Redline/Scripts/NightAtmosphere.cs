@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Redline
 {
-    /// <summary>Texture-preserving night light and a route-following fog bank.</summary>
+    /// <summary>Shared night lighting and vehicle-specific headlamp fit.</summary>
     [DefaultExecutionOrder(100)]
     public sealed class NightAtmosphere : MonoBehaviour
     {
@@ -12,23 +12,18 @@ namespace Redline
         public Vector2 LeftLensLocalPosition => new Vector2(-RightLensLocalPosition.x, RightLensLocalPosition.y);
         public Vector2 RightLensLocalPosition { get; private set; }
         public bool IsEnabled { get; private set; }
-        public Vector2 FogWorldPosition { get; private set; }
         public Vector2 HeadlightOrigin { get; private set; }
         public Vector2 HeadlightForward { get; private set; } = Vector2.up;
 
         static readonly int NightId = Shader.PropertyToID("_RallyNight");
         static readonly int HeadlightId = Shader.PropertyToID("_RallyHeadlightPose");
-        static readonly int FogId = Shader.PropertyToID("_RallyFog");
-        static readonly int GrieferId = Shader.PropertyToID("_GrieferNight");
+        static readonly int StormId = Shader.PropertyToID("_GrieferNight");
         static readonly int TealId = Shader.PropertyToID("_LevelThreeTint");
         static readonly Color ReferenceTeal = new Color32(36, 92, 96, 255);
-        static readonly int HairpinRevealId = Shader.PropertyToID("_GrieferHairpinReveal");
-        static readonly int LightningId = Shader.PropertyToID("_GrieferLightning");
         static readonly int LampPowerId = Shader.PropertyToID("_RallyLampPower");
-        readonly System.Random storm = new System.Random();
-        float flashStart, flashDuration, flashPeak;
-        Vector2 flashDirection;
-        public float LightningStrength { get; private set; }
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+        StormAtmosphere storm;
+        public float LightningStrength => storm?.LightningStrength ?? 0;
         RedlineBootstrap game;
         SpriteRenderer[] carRenderers;
         Material[] originalCarMaterials;
@@ -40,8 +35,6 @@ namespace Redline
         VehicleSpec fittedVehicle;
         Texture2D glowTexture;
         Sprite glowSprite;
-        float fogDistance;
-        bool fogActive;
 
         public void Initialize(RedlineBootstrap owner)
         {
@@ -69,17 +62,20 @@ namespace Redline
             // The texture's housings curve from the inner nose outward and back.
             // Draw that narrow trace, rather than floating an oval above the bumper.
             Vector2 a = new Vector2(.17f, .15f), b = new Vector2(-.085f, .035f), c = new Vector2(-.16f, -.145f);
+            var curve = new Vector2[41];
+            for (int s = 0; s < curve.Length; s++)
+            {
+                float t = s / (float)(curve.Length - 1), u = 1 - t;
+                curve[s] = u*u*a + 2*u*t*b + t*t*c;
+            }
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
                 Vector2 p = new Vector2(((x + .5f) / size - .5f) * .40f, ((y + .5f) / size - .5f) * .42f);
-                float distance = float.MaxValue;
-                for (int s = 0; s <= 40; s++)
-                {
-                    float t = s / 40f, u = 1-t;
-                    Vector2 curve = u*u*a + 2*u*t*b + t*t*c;
-                    distance = Mathf.Min(distance, (p-curve).magnitude);
-                }
+                float closest = float.MaxValue;
+                foreach (var point in curve)
+                    closest = Mathf.Min(closest, (p - point).sqrMagnitude);
+                float distance = Mathf.Sqrt(closest);
                 float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0065f,.016f,distance));
                 pixels[y * size + x] = new Color(1, 1, 1, alpha);
             }
@@ -117,9 +113,9 @@ namespace Redline
             return new Vector4(fit.x * spec.Width, fit.y * spec.Length, fit.z * spec.Width, fit.w * spec.Length);
         }
 
-        void FitLamps()
+        bool FitLamps()
         {
-            if (fittedVehicle == game.Car.Spec) return;
+            if (fittedVehicle == game.Car.Spec) return false;
             fittedVehicle = game.Car.Spec;
             Vector4 fit = LensFit(fittedVehicle);
             RightLensLocalPosition = new Vector2(fit.x, fit.y);
@@ -130,26 +126,26 @@ namespace Redline
                 // The shared unlit shader uses the object transform for mirroring.
                 lens.localScale = new Vector3(i == 0 ? fit.z : -fit.z, fit.w, 1);
             }
+            return true;
         }
 
         public void SetEnabled(bool value)
         {
             IsEnabled = value;
             Shader.SetGlobalFloat(NightId, value ? 1 : 0);
-            bool griefer = value && game.Track.IsGriefer;
+            StopStorm();
+            bool stormRoad = value && game.Track.IsGriefer;
             bool teal = value && game.Track.IsLevelThree;
-            Shader.SetGlobalFloat(GrieferId, griefer ? 1 : 0);
+            Shader.SetGlobalFloat(StormId, stormRoad ? 1 : 0);
+            if (stormRoad) storm ??= new StormAtmosphere(game);
             // The supplied swatch is sRGB. Redline's URP project shades in linear space.
             Shader.SetGlobalVector(TealId, teal ? (Vector4)ReferenceTeal.linear : Vector4.zero);
-            Shader.SetGlobalFloat(HairpinRevealId, 0);
-            flashStart = LightningStrength = 0;
-            Shader.SetGlobalVector(LightningId, Vector4.zero);
             if (lamps)
             {
                 FitLamps();
                 lamps.SetActive(value);
                 lampTint = game.Track.IsVoid ? Color.white : teal ? new Color(.72f, 1, .96f, .90f)
-                    : griefer ? new Color(1, .035f, .018f, .88f) : new Color(1, .97f, .81f, .78f);
+                    : stormRoad ? new Color(1, .035f, .018f, .88f) : new Color(1, .97f, .81f, .78f);
                 SetLampPower(Vector2.one);
             }
             if (carRenderers != null)
@@ -158,35 +154,20 @@ namespace Redline
                         ? (carRenderers[i] == game.Car.Visual.Body ? bodyMaterial : lampMaterial)
                         : originalCarMaterials[i];
             if (game && game.View)
-                game.View.backgroundColor = game.Track.IsVoid ? Color.black : teal ? ReferenceTeal : griefer ? new Color(.085f, .022f, .029f)
+                game.View.backgroundColor = game.Track.IsVoid ? Color.black : teal ? ReferenceTeal : stormRoad ? new Color(.085f, .022f, .029f)
                     : value ? new Color(.045f, .059f, .075f) : new Color(.19f, .24f, .16f);
-            if (!value) Shader.SetGlobalVector(FogId, Vector4.zero);
         }
 
-        public void SetFog(float routeDistance, bool active)
-        {
-            fogDistance = routeDistance;
-            fogActive = active;
-            UpdateFog();
-        }
-
-        void UpdateFog()
-        {
-            if (!game || !game.Track || !game.Track.IsRally) return;
-            var surface = game.Track.GetAtDistance(Mathf.Max(0, fogDistance));
-            FogWorldPosition = surface.point + surface.tangent * Mathf.Min(0, fogDistance);
-            Shader.SetGlobalVector(FogId, new Vector4(FogWorldPosition.x, FogWorldPosition.y,
-                0, game.Track.IsGriefer && game.Rally ? game.Rally.Elapsed : Time.time));
-        }
+        internal void Strike(Vector2 location) => storm?.Strike(location);
+        internal void StopStorm() => storm?.Stop();
 
         void LateUpdate()
         {
             if (!IsEnabled || !game || !game.Car) return;
-            FitLamps();
+            bool refitted = FitLamps();
             Vector2 position = game.Car.RenderPosition;
             HeadlightForward = game.Car.RenderRotation * Vector3.up;
             HeadlightOrigin = position + HeadlightForward * RightLensLocalPosition.y;
-            bool grieferRace = game.Track.IsGriefer && game.Started && game.Rally.State == RallyStage.StageState.Racing;
             float strength = game.Intro.LampStrength;
             if (game.Rally.Void) strength *= game.Rally.Void.LampStrength;
             else if (game.Car.AutoDriving && game.Rally.Hazards)
@@ -196,47 +177,16 @@ namespace Redline
                 Vector2 axis = (game.Rally.Hazards.TunnelEnd - portal).normalized;
                 strength *= 1 - SmoothRamp(Vector2.Dot(HeadlightOrigin - portal, axis), 0, 7.4f);
             }
-            SetLampPower((grieferRace ? EvaluateLampFault(game.Rally.Elapsed) : Vector2.one) * strength);
-            if (game.Track.IsGriefer) UpdateLightning(grieferRace && game.Menu.LightningEnabled);
+            Vector2 power = Vector2.one;
+            if (game.Track.IsGriefer)
+            {
+                storm.Tick();
+                if (game.Started && game.Rally.State == RallyStage.StageState.Racing)
+                    power = Vector2.Lerp(EvaluateLampFault(game.Rally.Elapsed), Vector2.one, storm.Shelter);
+            }
+            power *= strength;
+            if (refitted || !LampPower.Equals(power)) SetLampPower(power);
             Shader.SetGlobalVector(HeadlightId, new Vector4(position.x, position.y, HeadlightForward.x, HeadlightForward.y));
-            Shader.SetGlobalFloat(HairpinRevealId, game.HairpinReveal);
-            UpdateFog();
-        }
-
-        void UpdateLightning(bool active)
-        {
-            // Stage time stops on pause. Keep the storm independent of gameplay randomness.
-            float elapsed = game.Rally.Elapsed;
-            if (!active) flashStart = 0;
-            else if (flashStart == 0 || elapsed >= flashStart + flashDuration)
-            {
-                float roll = (float)storm.NextDouble();
-                flashStart = elapsed + (flashStart == 0 ? 3.5f + 3 * roll : 7 + 9 * roll);
-                flashDuration = .38f + .26f * (float)storm.NextDouble();
-                flashPeak = .62f + .38f * (float)storm.NextDouble();
-                float angle = (float)storm.NextDouble() * 2 * Mathf.PI;
-                flashDirection = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                // Preserve the existing full headlight blackout, including its fades.
-                float phase = Mathf.Repeat(flashStart, FaultCycle);
-                if (phase + flashDuration >= BlackoutStart && phase <= BlackoutEnd)
-                    flashStart += BlackoutEnd - phase + .6f;
-            }
-
-            float age = elapsed - flashStart;
-            float strength = active && age > 0
-                ? flashPeak * SmoothRamp(age, 0, .07f) * (1 - SmoothRamp(age, .07f, flashDuration))
-                : 0;
-            // Longer sheet flashes sometimes fork inside the same cloud. Keep
-            // the second stroke inside the blackout-safe window chosen above.
-            if (strength > 0 && flashDuration > .49f)
-            {
-                float phase = age / flashDuration;
-                float fork = SmoothRamp(phase, .44f, .54f) * (1 - SmoothRamp(phase, .54f, .93f));
-                strength = Mathf.Max(strength * (1 - .72f * SmoothRamp(phase, .24f, .42f)), flashPeak * .72f * fork);
-            }
-            if (strength == LightningStrength) return;
-            LightningStrength = strength;
-            Shader.SetGlobalVector(LightningId, new Vector4(strength, flashDirection.x, flashDirection.y, 0));
         }
 
         void SetLampPower(Vector2 power)
@@ -248,7 +198,7 @@ namespace Redline
                 if (!headlamps[i]) continue;
                 Color tint = lampTint;
                 tint.a *= power[i];
-                headlamps[i].SetColor("_Color", tint);
+                headlamps[i].SetColor(ColorId, tint);
             }
         }
 
@@ -323,14 +273,14 @@ namespace Redline
             return Mathf.Clamp01(light * .67f);
         }
 
+        void OnDisable() => StopStorm();
+
         void OnDestroy()
         {
+            storm?.Dispose();
             Shader.SetGlobalFloat(NightId, 0);
-            Shader.SetGlobalFloat(GrieferId, 0);
-            Shader.SetGlobalVector(LightningId, Vector4.zero);
+            Shader.SetGlobalFloat(StormId, 0);
             Shader.SetGlobalVector(TealId, Vector4.zero);
-            Shader.SetGlobalFloat(HairpinRevealId, 0);
-            Shader.SetGlobalVector(FogId, Vector4.zero);
             if (lamps) Destroy(lamps);
             if (bodyMaterial) Destroy(bodyMaterial);
             if (lampMaterial) Destroy(lampMaterial);

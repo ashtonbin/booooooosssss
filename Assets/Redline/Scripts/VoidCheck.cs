@@ -192,7 +192,7 @@ namespace Redline
                 if (capture && report.introFrames == 26)
                     RallyPlayerCheck.CaptureFrame(game.View, Path.Combine(directory, "intro-Level4.png"));
             }
-            Require(stage.Void != null && !stage.ChaseEnabled && car.Engine.VoidMuffled, "Incorrect Void setup.");
+            Require(stage.Void != null && !stage.Traffic && car.Engine.VoidMuffled, "Incorrect Void setup.");
             var voices = game.Track.transform.Find("Void acoustics").GetComponents<AudioSource>();
             Require(voices.Length == 3 && Array.TrueForAll(voices, v => v.clip) &&
                 Array.FindAll(voices, v => v.loop).Length == 2, "Missing Void loops or hand impact.");
@@ -316,9 +316,9 @@ namespace Redline
                     report.progress = car.AutoDriving ? car.GuidedDistance : stage.ProgressDistance;
                     if (!car.AutoDriving) report.exitSpeed = car.ForwardSpeed;
                     else report.exitSpeedError = Mathf.Max(report.exitSpeedError, Mathf.Abs(car.ForwardSpeed - report.exitSpeed));
-                    Require(stage.State != RallyStage.StageState.Crashed && stage.State != RallyStage.StageState.Caught,
+                    Require(stage.State != RallyStage.StageState.Crashed,
                         "Driver lost on the route.");
-                    Require(!stage.ChaseEnabled && game.Atmosphere.LightningStrength == 0 && car.Engine.VoidMuffled,
+                    Require(!stage.Traffic && game.Atmosphere.LightningStrength == 0 && car.Engine.VoidMuffled,
                         "Unexpected conventional chase, lightning or unfiltered engine.");
                     if (attempt == 0)
                     {

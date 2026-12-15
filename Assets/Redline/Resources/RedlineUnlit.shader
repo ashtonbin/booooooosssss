@@ -6,6 +6,7 @@ Shader "Redline/Unlit"
         _Color ("Tint", Color) = (1,1,1,1)
         _NightEmission ("Night visibility", Range(0,1)) = 0
         _NightHazard ("Headlight dependent visibility", Range(0,1)) = 0
+        _StormGround ("Ground outside tunnel walls", Float) = 0
         _VoidRoad ("Void asphalt", Float) = 0
         _VoidDebris ("Void fragments", 2D) = "black" {}
     }
@@ -32,11 +33,12 @@ Shader "Redline/Unlit"
             float _GrieferNight;
             float4 _LevelThreeTint;
             float4 _PassPressure; // stage seconds, gate progression, relay pulse, countdown pressure
-            float _GrieferHairpinReveal;
-            float4 _GrieferLightning; // strength and world-space direction
+            float4 _StormState; // weather time, intensity, gust, integrated rain travel
+            float4 _StormRoof;  // xy inward facing portal normal, z signed offset
+            float4 _GrieferLightning; // sheet strength, world direction and close stroke
+            float4 _StormStrike; // hit point and outward branch direction
             float4 _RallyHeadlightPose;
             float4 _RallyLampPower; // left/right power, lateral and forward offsets in metres
-            float4 _RallyFog;
             float4 _VoidState; // active, local time, time stretch, darkness
             float4 _VoidFlow;  // paint displacement, paint loss, echo, silence
             float4 _VoidEcho;
@@ -44,6 +46,7 @@ Shader "Redline/Unlit"
                 half4 _Color;
                 half _NightEmission;
                 half _NightHazard;
+                half _StormGround;
                 half _VoidRoad;
             CBUFFER_END
             Varyings Vert(Attributes input)
@@ -106,6 +109,44 @@ Shader "Redline/Unlit"
                     * (1 - smoothstep(.014, .15, delta.y));
             }
 
+            // One fixed world grid. Vary exposure and the length of individual
+            // drops without stretching the grid as the downpour builds.
+            float StormRain(float2 p, float storm, float gust)
+            {
+                float2 wind = float2(dot(p, float2(.91, .41)),
+                    dot(p, float2(-.41, .91)) + _StormState.w) * float2(1.1, .25);
+                float n = DustHash(floor(wind));
+                float2 drop = frac(wind) - (.24 + .52 * frac(n * float2(17, 53)));
+                drop.x += drop.y * (1.24 * gust - .21) * storm;
+                float amount = smoothstep(.83, .99, n + .42 * storm);
+                float rain = amount * (1 - smoothstep(.012, .092, abs(drop.x)))
+                    * (1 - smoothstep(.012, .09 + .12 * storm, abs(drop.y)));
+                // Long streaks driven across the shorter rain by gusts after
+                // the tunnel. This second, sparse grid travels faster and lower.
+                if (storm > .66)
+                {
+                    float2 crosswind = float2(dot(p, float2(.64, .77)),
+                        dot(p, float2(-.77, .64)) + _StormState.w * 1.46);
+                    float drive = smoothstep(.66, 1, storm) * (.72 + .87 * gust);
+                    rain += drive * WindStreak(crosswind * float2(.74, .085));
+                }
+                return rain;
+            }
+
+            // A short, angular fork grounded at the actual damaged roadside prop.
+            float StormFork(float2 delta)
+            {
+                float2 axis = _StormStrike.zw;
+                float t = dot(delta, axis);
+                float side = dot(delta, float2(-axis.y, axis.x));
+                float bend = 3.6 * abs(frac(t * .11) - .5) + .68 * abs(frac(t * .47) - .5) - 2.14;
+                float x = side - bend;
+                float core = 1 - smoothstep(.064, .24, abs(x));
+                float offshoot = (1 - smoothstep(.02, .16, abs(x - (t - 4) * .58)))
+                    * smoothstep(3.9, 4.2, t) * (1 - smoothstep(6, 11, t));
+                return (core + .72 * offshoot) * smoothstep(-.15, .02, t);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
@@ -161,32 +202,36 @@ Shader "Redline/Unlit"
                     if (_GrieferNight > .5)
                     {
                         float shade = dot(color.rgb, half3(.25, .65, .10));
-                        float bands = .5 + .5 * sin(input.world.x * .052 + input.world.y * .035 + _RallyFog.w * .42
-                            + sin(input.world.y * .069 - _RallyFog.w * .19));
-                        half3 ambient = half3(.31, .105, .125) * (.66 + .34 * bands);
-                        half3 ground = shade * (ambient + half3(1.15, .15, .09) * light);
-                        float pursuit = 1 - smoothstep(12, 61, distance(input.world, _RallyFog.xy));
-                        ground += shade * half3(.20, .014, .019) * pursuit;
-                        if (_GrieferHairpinReveal > .001)
+                        float2 p = input.world;
+                        float outside = 1 - smoothstep(-2.4, 0, dot(p, _StormRoof.xy) + _StormRoof.z);
+                        half3 ambient = half3(.12, .024, .024);
+                        float flash = 0;
+                        half3 weather = 0;
+                        if (outside > 0)
                         {
-                            // A brief reflected wash across the inside of the bend frames his actual position.
-                            float2 acrossBend = _RallyFog.xy - _RallyHeadlightPose.xy;
-                            float2 axis = acrossBend * rsqrt(max(dot(acrossBend, acrossBend), .001));
-                            float2 delta = input.world - _RallyFog.xy;
-                            float2 spillUV = float2(dot(delta, axis) / 27, dot(delta, float2(-axis.y, axis.x)) / 14);
-                            float reflection = 1 - smoothstep(.14, 1, length(spillUV));
-                            ground += shade * half3(.69, .21, .16) * reflection * _GrieferHairpinReveal;
+                            float storm = _StormState.y;
+                            float gust = _StormState.z;
+                            float bands = .5 + .5 * sin(p.x * .052 + p.y * .035 + _StormState.x * .42
+                                + sin(p.y * .069 - _StormState.x * .19));
+                            half3 sky = half3(.31, .105, .125) * (.66 + .34 * bands);
+                            sky += half3(.09, .007, .012) * storm * gust;
+                            ambient = lerp(ambient, sky, outside);
+                            flash = _GrieferLightning.x * saturate(.68 + .18 * bands
+                                + .009 * dot(p - _RallyHeadlightPose.xy, _GrieferLightning.yz));
+                            if (_GrieferLightning.w > 0)
+                            {
+                                float2 delta = p - _StormStrike.xy;
+                                flash += _GrieferLightning.w * (1 - smoothstep(0, 256, dot(delta, delta)));
+                                weather += half3(.94, .33, .23) * StormFork(delta) * _GrieferLightning.w;
+                            }
+                            float rain = StormRain(p, storm, gust) * (.52 + .48 * bands);
+                            weather += shade * half3(.83, .38, .45) * flash;
+                            weather += half3(.10, .032, .035) * rain * (.32 + .72 * storm + .56 * light + 1.25 * flash);
                         }
-                        // Rake the existing cloud bands with a brief rose-colored light.
-                        // Light the material so road texture and emissive sprites stay distinct.
-                        float flash = _GrieferLightning.x * saturate(.68 + .18 * bands
-                            + .009 * dot(input.world - _RallyHeadlightPose.xy, _GrieferLightning.yz));
-                        ground += shade * half3(.83, .38, .45) * flash;
-                        // Red sheet light catches slanting rain in the bands of cloud.
-                        float2 wind = float2(dot(input.world, float2(.91, .41)),
-                            dot(input.world, float2(-.41, .91)) + _RallyFog.w * 17);
-                        float rain = WindStreak(wind * float2(.77,.24)) * (.42 + .58 * bands);
-                        ground += half3(.024,.006,.007) * rain * (.66 + .9 * light + 2.4 * flash);
+                        half3 ground = shade * (ambient + half3(1.15, .15, .09) * light) + weather * outside;
+                        // The open verge disappears behind the concrete. No
+                        // finite cover quad can expose an edge on wide displays.
+                        if (_StormGround > .5) ground = lerp(half3(.0024, .0012, .0016), ground, outside);
                         float2 screen = input.positionCS.xy / _ScaledScreenParams.xy * 2 - 1;
                         ground *= 1 - .46 * smoothstep(.24, 1.25, length(screen));
                         ground *= lerp(1, lerp(.23, 1.08, smoothstep(.015, .27, max(light, .32 * flash))), _NightHazard);
@@ -203,13 +248,6 @@ Shader "Redline/Unlit"
                     ambient *= 1 - edge * (.40 + .35 * smoothstep(-.47,.7,canopy));
                     half3 lighting = max(ambient, _NightEmission.xxx) + half3(.72, .69, .54) * light;
                     color.rgb *= lighting;
-                    float distanceToFog = distance(input.world, _RallyFog.xy);
-                    float cloud = 1 - smoothstep(32, 150, distanceToFog);
-                    float wisps = .86 + .14 * sin(input.world.x * .047 + input.world.y * .021 + _RallyFog.w * .21)
-                        * sin(input.world.y * .065 - input.world.x * .017 - _RallyFog.w * .16);
-                    float fog = saturate(cloud * wisps * _RallyFog.z * .91);
-                    half3 mist = half3(.23, .27, .31) + light * half3(.075, .071, .047);
-                    color.rgb = lerp(color.rgb, mist, fog);
                 }
                 return color;
             }

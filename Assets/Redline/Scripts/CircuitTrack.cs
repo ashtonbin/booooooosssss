@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Redline
@@ -23,17 +24,6 @@ namespace Redline
         public bool Nightmare { get; internal set; }
         public bool IsVoid => Layout == Course.Level4;
 
-        // The first hairpin gets its own lighting beat, with clear road on either side.
-        public bool IsGrieferRevealZone(float distance) => IsGriefer && distance >= 544 && distance <= 641;
-
-        public float GrieferRevealWeight(float distance)
-        {
-            if (!IsGrieferRevealZone(distance)) return 0;
-            float entry = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(554, 586, distance));
-            float exit = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(638, 609, distance));
-            return entry * exit;
-        }
-
         public struct Surface
         {
             public float distance;
@@ -42,18 +32,30 @@ namespace Redline
             public Vector2 tangent;
         }
 
+        const int SegmentsPerBlock = 32;
+        struct RoadBlock
+        {
+            public Vector2 min, max;
+            public float DistanceSquared(Vector2 p)
+            {
+                float x = p.x < min.x ? min.x - p.x : p.x > max.x ? p.x - max.x : 0;
+                float y = p.y < min.y ? min.y - p.y : p.y > max.y ? p.y - max.y : 0;
+                return x * x + y * y;
+            }
+        }
+
+        RoadBlock[] blocks;
         float[] cumulative;
-        Material grassMaterial, sidewalkMaterial, roadMaterial, paintMaterial;
-        Texture2D grassTexture, sidewalkTexture, roadTexture, paintTexture;
+        readonly List<Object> generated = new List<Object>(18);
+        Material grassMaterial, roadMaterial, paintMaterial;
+        Shader roadShader;
         Mesh voidRibbon;
         bool built;
 
         void OnDestroy()
         {
-            if (!IsVoid) return;
-            if (voidRibbon) Destroy(voidRibbon);
-            if (roadMaterial) Destroy(roadMaterial);
-            if (roadTexture) Destroy(roadTexture);
+            // Shared meshes and materials are not owned by their renderers.
+            foreach (var asset in generated) if (asset) Destroy(asset);
         }
 
         public void Build()
@@ -198,26 +200,25 @@ namespace Redline
             new Vector2(875, 262)
         };
 
-        // Metres along the original stage, then bearing clockwise from north.
-        // Integrate heading instead of moving knots so all authored distances,
-        // including the lightning reveal and the straight portal, stay in sync.
-        static readonly (float metres, float bearing)[] GrieferBends =
+        // Metres along the stage, then bearing clockwise from north. Ease off
+        // inside the tunnel (837–1116 m), then tighten toward the final straight.
+        static readonly (int metres, float bearing)[] StormBends =
         {
             (0, 0), (38, 0), (157, 32), (288, -24), (388, 12), (458, 8),
-            (525, 30), (668, -41), (818, 22), (902, 39), (1052, -31),
-            (1155, 13), (1230, 7), (1351, -40), (1493, 26), (1628, -32),
-            (1740, 0), (1860, 0)
+            (525, 30), (668, -41), (818, 22), (912, 10), (1015, -13),
+            (1116, 1), (1189, -36), (1306, 25), (1416, -32), (1528, 28),
+            (1636, -33), (1704, 5), (1740, 0), (1860, 0)
         };
 
         void BuildSweepingRoad()
         {
-            Points = new Vector2[1861];
+            Points = new Vector2[StormBends[StormBends.Length - 1].metres + 1];
             int bend = 1;
             for (int i = 1; i < Points.Length; i++)
             {
-                if (i > GrieferBends[bend].metres) bend++;
-                var from = GrieferBends[bend - 1];
-                var to = GrieferBends[bend];
+                if (i > StormBends[bend].metres) bend++;
+                var from = StormBends[bend - 1];
+                var to = StormBends[bend];
                 float t = Mathf.InverseLerp(from.metres, to.metres, i - .5f);
                 float angle = Mathf.SmoothStep(from.bearing, to.bearing, t) * Mathf.Deg2Rad;
                 Points[i] = Points[i - 1] + new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
@@ -247,7 +248,7 @@ namespace Redline
             for (int i=1;i<Points.Length;i++) originalLength += Vector2.Distance(Points[i-1],Points[i]);
             float cut = originalLength*.5f-80;
             float travelled = 0;
-            var shortened = new System.Collections.Generic.List<Vector2>();
+            var shortened = new List<Vector2>();
             shortened.Add(Points[0]);
             for (int i=1;i<Points.Length;i++)
             {
@@ -271,8 +272,6 @@ namespace Redline
             Vector2 min = new Vector2(float.MaxValue,float.MaxValue);
             Vector2 max = new Vector2(float.MinValue,float.MinValue);
             foreach(Vector2 point in Points) { min=Vector2.Min(min,point); max=Vector2.Max(max,point); }
-            min = Vector2.Min(min, Points[Points.Length - 1]);
-            max = Vector2.Max(max, Points[Points.Length - 1]);
             for (int i = 0; i < Points.Length - 1; i++)
                 cumulative[i + 1] = cumulative[i] + Vector2.Distance(Points[i], Points[i + 1]);
             Length = cumulative[Points.Length - 1];
@@ -286,22 +285,18 @@ namespace Redline
 
         void BuildMeshes(Vector2 min, Vector2 max, Vector2 startTangent)
         {
+            IndexRoad();
+            roadMaterial = MakeMaterial(MakeTexture(2));
             if (IsVoid)
             {
-                roadTexture = MakeTexture(2);
-                roadMaterial = MakeMaterial(roadTexture);
                 roadMaterial.SetFloat("_VoidRoad", 1);
                 MakeRibbon("Asphalt", roadHalfWidth, 2, roadMaterial, .22f);
                 return;
             }
-            grassTexture = MakeTexture(0);
-            sidewalkTexture = MakeTexture(1);
-            roadTexture = MakeTexture(2);
-            paintTexture = MakeTexture(3);
-            grassMaterial = MakeMaterial(grassTexture);
-            sidewalkMaterial = MakeMaterial(sidewalkTexture);
-            roadMaterial = MakeMaterial(roadTexture);
-            paintMaterial = MakeMaterial(paintTexture);
+            grassMaterial = MakeMaterial(MakeTexture(0));
+            if (IsGriefer) grassMaterial.SetFloat("_StormGround", 1);
+            var sidewalkMaterial = MakeMaterial(MakeTexture(1));
+            paintMaterial = MakeMaterial(MakeTexture(3));
             MakeGround(min - Vector2.one * 500, max + Vector2.one * 500);
             MakeRibbon("Concrete sidewalk", roadHalfWidth + sidewalkWidth, 1, sidewalkMaterial, .12f);
             MakeRibbon("Asphalt", roadHalfWidth, 2, roadMaterial, .22f);
@@ -310,7 +305,7 @@ namespace Redline
             MakeStartLine(startTangent);
             if(IsRally)
             {
-                // An approach road lets the pursuer arrive from behind the starting line.
+                // Carry the road past the starting line to the edge of the view.
                 MakeApproach(roadHalfWidth+sidewalkWidth,sidewalkMaterial,1,.12f,startTangent);
                 MakeApproach(roadHalfWidth,roadMaterial,2,.22f,startTangent);
             }
@@ -324,26 +319,59 @@ namespace Redline
             MakeMesh("Starting approach",v,uv,new[]{0,1,2,1,3,2},material,order);
         }
 
+        void IndexRoad()
+        {
+            int count = IsRally ? Points.Length - 1 : Points.Length;
+            blocks = new RoadBlock[(count + SegmentsPerBlock - 1) / SegmentsPerBlock];
+            for (int b = 0; b < blocks.Length; b++)
+            {
+                int first = b * SegmentsPerBlock;
+                int end = Mathf.Min(first + SegmentsPerBlock, count);
+                Vector2 min = Points[first], max = min;
+                for (int i = first + 1; i <= end; i++)
+                {
+                    Vector2 p = Points[i % Points.Length];
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+                // Include roundoff at projected endpoints and at the circuit seam.
+                Vector2 pad = Vector2.one * .001f;
+                blocks[b] = new RoadBlock { min = min - pad, max = max + pad };
+            }
+        }
+
         /// <summary>Closest segment projection; progress follows the racing direction from the start line.</summary>
         public Surface GetNearest(Vector2 position)
         {
             if (Points == null || Points.Length == 0) return new Surface { distance = float.MaxValue, tangent = Vector2.up };
+            // Each block starts on the road, giving an upper bound even after a
+            // teleport. Keep route order for exact ties at vertices and hairpins.
+            float limit = float.MaxValue;
+            for (int b = 0; b < blocks.Length; ++b)
+                limit = Mathf.Min(limit, (position - Points[b * SegmentsPerBlock]).sqrMagnitude);
             float best = float.MaxValue;
             Surface result = default;
             int segmentCount = IsRally ? Points.Length - 1 : Points.Length;
-            for (int i = 0; i < segmentCount; ++i)
+            for (int b = 0; b < blocks.Length; ++b)
             {
-                Vector2 a = Points[i], delta = Points[(i + 1) % Points.Length] - a;
-                float len2 = delta.sqrMagnitude;
-                float t = len2 > .0001f ? Mathf.Clamp01(Vector2.Dot(position - a, delta) / len2) : 0;
-                Vector2 point = a + delta * t;
-                float distance2 = (position - point).sqrMagnitude;
-                if (distance2 >= best) continue;
-                best = distance2;
-                float length = Mathf.Sqrt(len2);
-                result.point = point;
-                result.tangent = length > .0001f ? delta / length : Vector2.up;
-                result.progress = (cumulative[i] + length * t) / Length;
+                if (blocks[b].DistanceSquared(position) > limit) continue;
+                int first = b * SegmentsPerBlock;
+                int end = Mathf.Min(first + SegmentsPerBlock, segmentCount);
+                for (int i = first; i < end; ++i)
+                {
+                    Vector2 a = Points[i], delta = Points[(i + 1) % Points.Length] - a;
+                    float len2 = delta.sqrMagnitude;
+                    float t = len2 > .0001f ? Mathf.Clamp01(Vector2.Dot(position - a, delta) / len2) : 0;
+                    Vector2 point = a + delta * t;
+                    float distance2 = (position - point).sqrMagnitude;
+                    if (distance2 >= best) continue;
+                    best = distance2;
+                    limit = Mathf.Min(limit, best);
+                    float length = Mathf.Sqrt(len2);
+                    result.point = point;
+                    result.tangent = length > .0001f ? delta / length : Vector2.up;
+                    result.progress = (cumulative[i] + length * t) / Length;
+                }
             }
             result.distance = Mathf.Sqrt(best);
             return result;
@@ -460,7 +488,6 @@ namespace Redline
             Vector3[] vertices = new Vector3[columns * 2 * 4];
             Vector2[] uv = new Vector2[vertices.Length];
             int[] triangles = new int[columns * 2 * 6];
-            Color[] colors = new Color[vertices.Length];
             for (int row = 0; row < 2; ++row)
             for (int col = 0; col < columns; ++col)
             {
@@ -469,7 +496,8 @@ namespace Redline
                 Vector2 across = normal * (roadHalfWidth * 2 / columns), along = tangent * .9f;
                 vertices[j] = a; vertices[j + 1] = a + across;
                 vertices[j + 2] = a + along; vertices[j + 3] = a + across + along;
-                for (int k = 0; k < 4; ++k) colors[j + k] = (row + col) % 2 == 0 ? new Color(.78f,.78f,.71f) : new Color(.12f,.14f,.14f);
+                Vector2 center = new Vector2((col + .5f) / columns, (row + .5f) / 2f);
+                uv[j] = uv[j + 1] = uv[j + 2] = uv[j + 3] = center;
                 triangles[o] = j; triangles[o + 1] = j + 1; triangles[o + 2] = j + 2;
                 triangles[o + 3] = j + 1; triangles[o + 4] = j + 3; triangles[o + 5] = j + 2;
             }
@@ -478,13 +506,7 @@ namespace Redline
             checker.name = "Worn start line"; checker.filterMode = FilterMode.Point; checker.wrapMode = TextureWrapMode.Clamp;
             for (int y = 0; y < 2; ++y) for (int x = 0; x < columns; ++x)
                 checker.SetPixel(x, y, (x + y) % 2 == 0 ? new Color(.78f,.78f,.71f) : new Color(.12f,.14f,.14f));
-            checker.Apply();
-            for (int row = 0; row < 2; ++row) for (int col = 0; col < columns; ++col)
-            {
-                int j = (row * columns + col) * 4;
-                Vector2 center = new Vector2((col + .5f) / columns, (row + .5f) / 2f);
-                uv[j] = uv[j + 1] = uv[j + 2] = uv[j + 3] = center;
-            }
+            checker.Apply(false, true);
             MakeMesh("Start finish", vertices, uv, triangles, MakeMaterial(checker), 4);
         }
 
@@ -495,12 +517,14 @@ namespace Redline
             // Depth and sorting both agree, including URP's 2D renderer.
             child.transform.localPosition = new Vector3(0, 0, -order * .01f);
             Mesh mesh = new Mesh { name = title + " mesh" };
+            generated.Add(mesh);
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
             if (edges != null) { mesh.uv2 = edges; voidRibbon = mesh; }
             var vertexColors = new Color32[vertices.Length];
             for (int i = 0; i < vertexColors.Length; i++) vertexColors[i] = new Color32(255, 255, 255, 255);
             mesh.colors32 = vertexColors;
             mesh.RecalculateBounds(); mesh.RecalculateNormals();
+            if (edges == null) mesh.UploadMeshData(true); // Keep dynamic road UVs writable.
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = child.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
@@ -509,12 +533,14 @@ namespace Redline
             renderer.receiveShadows = false;
         }
 
-        static Material MakeMaterial(Texture2D texture)
+        Material MakeMaterial(Texture2D texture)
         {
-            Shader shader = Resources.Load<Shader>("RedlineUnlit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Texture");
-            Material material = new Material(shader) { name = texture.name + " material" };
+            generated.Add(texture);
+            if (!roadShader) roadShader = Resources.Load<Shader>("RedlineUnlit");
+            if (!roadShader) roadShader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (!roadShader) roadShader = Shader.Find("Unlit/Texture");
+            Material material = new Material(roadShader) { name = texture.name + " material" };
+            generated.Add(material);
             material.mainTexture = texture;
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
@@ -561,7 +587,7 @@ namespace Redline
                 }
                 c.a = 1; pixels[y * size + x] = c;
             }
-            texture.SetPixels(pixels); texture.Apply(true, false);
+            texture.SetPixels(pixels); texture.Apply(true, true);
             return texture;
         }
     }

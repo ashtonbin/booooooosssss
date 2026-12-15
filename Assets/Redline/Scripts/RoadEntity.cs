@@ -1,3 +1,6 @@
+// Archive of the original pursuit component. No runtime or Inspector dependencies.
+// The companion callbacks and shader are preserved in the pre-storm project checkpoint.
+#if false
 using UnityEngine;
 
 namespace Redline
@@ -314,3 +317,4 @@ namespace Redline
         }
     }
 }
+#endif

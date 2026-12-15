@@ -3,10 +3,20 @@ using UnityEngine;
 namespace Redline
 {
     // One pooled car owns each wave until it clears the camera. Gap counts
-    // down to the pass from either direction; there is no traffic in the Void.
+    // down to the pass from either direction. Only the first three stages use real traffic.
     public sealed class GrieferTraffic : MonoBehaviour
     {
-        static readonly float[] Encounters = { 118, 335, 635, 780, 998, 1218, 1435, 1648 };
+        // One quiet crossing inside the emergency tunnel, then two closer
+        // pairs. Both road variants and the hazard generator use these metres.
+        static readonly (float trigger, bool overtake)[] StormEncounters =
+        {
+            (118, false), (335, true), (635, false), (750, false),
+            (953, false),
+            (1218, true), (1350, false), (1480, true), (1648, false)
+        };
+        const float MeetingOffset = 53f;
+        const float MaxLaneSpeed = 7.5f;
+        const float MaxTurnRate = 82f;
 
         readonly System.Random jitter = new System.Random();
         CircuitTrack track;
@@ -14,6 +24,7 @@ namespace Redline
         RallyHazards hazards;
         Transform car;
         SpriteRenderer[] parts;
+        SpriteRenderer brakeLight;
         AudioSource horn;
         AudioClip sustain;
         Material paint, lamps;
@@ -22,15 +33,18 @@ namespace Redline
 
         int nextEncounter, side, direction;
         float along, speed, cruise, lane, gain, age, heading, laneOffset;
-        float meet, start, end, trigger, fade, outsideTime;
+        float meet, start, end, trigger, holdStart, holdEnd, outsideTime;
+        float fade = -1, panic;
         bool retired, warningPaused, counted, plannedOvertake;
-        Vector2 previousPose, currentPose;
+        Vector2 previousPose, currentPose, pathForward;
         float previousHeading;
         internal bool Active => direction != 0;
         internal float Speed => speed;
         internal float Lateral => laneOffset;
         internal float Heading => heading;
         internal Vector2 Position => currentPose;
+        internal float BrakeDemand { get; private set; }
+        internal float SlipDegrees { get; private set; }
         bool Hard => track.Nightmare;
         public float Gap { get; private set; }
         public int OncomingCount { get; private set; }
@@ -43,8 +57,8 @@ namespace Redline
 
         public static bool IsTrafficZone(float distance)
         {
-            foreach (float encounter in Encounters)
-                if (distance >= encounter - 14 && distance <= encounter + 110) return true;
+            foreach (var encounter in StormEncounters)
+                if (distance >= encounter.trigger - 14 && distance <= encounter.trigger + 110) return true;
             return false;
         }
 
@@ -76,8 +90,8 @@ namespace Redline
                     pixels[y * size + x] = new Color(1, 1, 1, 1 - Mathf.SmoothStep(.05f, 1, uv.magnitude));
                 }
             lensTexture.SetPixels(pixels);
-            lensTexture.Apply();
-            lens = Sprite.Create(lensTexture, new Rect(0, 0, size, size), Vector2.one * .5f, size);
+            lensTexture.Apply(false, true);
+            lens = Sprite.Create(lensTexture, new Rect(0, 0, size, size), Vector2.one * .5f, size, 0, SpriteMeshType.FullRect);
             for (int sign = -1; sign <= 1; sign += 2)
             {
                 var light = new GameObject("Traffic lens").AddComponent<SpriteRenderer>();
@@ -89,6 +103,19 @@ namespace Redline
                 light.sortingOrder = 13;
             }
             parts = car.GetComponentsInChildren<SpriteRenderer>(true);
+            // The traffic Charger has no fitted player brake lenses. Share
+            // the same small lens and material as its headlights instead.
+            if (road.IsGriefer)
+            {
+                brakeLight = new GameObject("Traffic brake strip").AddComponent<SpriteRenderer>();
+                brakeLight.transform.SetParent(car, false);
+                brakeLight.transform.localPosition = new Vector3(0, -2.24f, -.12f);
+                brakeLight.transform.localScale = new Vector3(2.25f, .75f, 1);
+                brakeLight.sprite = lens;
+                brakeLight.sharedMaterial = lamps;
+                brakeLight.sortingOrder = 13;
+                brakeLight.enabled = false;
+            }
             horn = car.gameObject.AddComponent<AudioSource>();
             horn.playOnAwake = false;
             horn.loop = true;
@@ -113,7 +140,7 @@ namespace Redline
             System.Array.Copy(data, loop, loop.Length);
             for (int i = 0; i < overlap * channels; i++)
                 loop[i] = Mathf.SmoothStep(data[i + loop.Length], loop[i], (float)i / (overlap * channels));
-            var clip = AudioClip.Create("Griefer horn sustain", frames, channels, rate, false);
+            var clip = AudioClip.Create("Traffic horn sustain", frames, channels, rate, false);
             clip.SetData(loop, 0);
             return clip;
         }
@@ -128,6 +155,8 @@ namespace Redline
         public void StopTraffic()
         {
             direction = 0;
+            panic = BrakeDemand = SlipDegrees = 0;
+            if (brakeLight) brakeLight.enabled = false;
             Gap = float.PositiveInfinity;
             if (horn) horn.Stop();
             if (car) car.gameObject.SetActive(false);
@@ -139,21 +168,18 @@ namespace Redline
         void Schedule()
         {
             trigger = float.PositiveInfinity;
-            plannedOvertake = nextEncounter % 3 == 1;
             if (track.IsGriefer)
             {
-                if (nextEncounter >= Encounters.Length) return;
-                // Keep the last encounter head-on. A driver accelerating out
-                // of the last bend can outrun a pass before the tunnel.
-                if (nextEncounter == Encounters.Length - 1) plannedOvertake = false;
-                trigger = Encounters[nextEncounter];
-                meet = trigger + 53;
+                if (nextEncounter >= StormEncounters.Length) return;
+                (trigger, plannedOvertake) = StormEncounters[nextEncounter];
+                meet = trigger + MeetingOffset;
                 start = trigger + 8; end = trigger + 98;
                 return;
             }
 
             // Meet between obstacles, never in a narrow slot. Prefer stretches
             // where both obstacles already leave the same side free.
+            plannedOvertake = nextEncounter % 3 == 1;
             float spacing = track.IsLevelThree ? (Hard ? 253 : 350) : (Hard ? 246 : 355);
             float aim = (track.IsLevelThree ? 250 : 215) + spacing * nextEncounter;
             if (track.IsLevelThree)
@@ -195,7 +221,7 @@ namespace Redline
 
         void Spawn(float playerDistance, float pace)
         {
-            float safe = hazards.SafeLateralOffsetAt(meet);
+            float safe = track.IsGriefer ? 0 : hazards.SafeLateralOffsetAt(meet);
             nextEncounter++;
             // Pick a plausible cruise speed and work backwards from the clear
             // section to set the starting gap. Never race a much faster car.
@@ -206,10 +232,26 @@ namespace Redline
                 safe = Clearance(hazards.HazardCount - 1);
             }
             direction = pass ? 1 : -1;
-            side = track.IsGriefer || Mathf.Abs(safe) < .5f ? (jitter.Next(2) == 0 ? 1 : -1) : safe > 0 ? -1 : 1;
+            side = Mathf.Abs(safe) < .5f ? (jitter.Next(2) == 0 ? 1 : -1) : safe > 0 ? -1 : 1;
             lane = track.IsLevelThree && !plannedOvertake ? -side * Range(.45f, .82f) : side * Range(2.2f, 2.65f);
             float expectedPace = Mathf.Max(pace, track.IsGriefer ? 14 : 20);
             cruise = pass ? Mathf.Clamp(expectedPace + Range(12, 14), 25, 44) : Range(16, 21);
+            holdStart = holdEnd = meet;
+            if (track.IsGriefer)
+            {
+                // Choose a line once, before the warning. A panicked driver
+                // encroaches on the centre but never changes the announced side.
+                float progress = meet / track.Length;
+                float shelter = StormProfile.Shelter(progress);
+                panic = StormProfile.Intensity(progress) * (1 - shelter)
+                    * Mathf.InverseLerp(.20f, .31f, progress);
+                lane -= side * panic * (pass ? .5f : 1.1f);
+                if (!pass) cruise += 3 * panic - 3 * shelter;
+                // A relative-speed pass takes longer than a head-on crossing.
+                // Don't immediately steer back across a player accelerating away.
+                holdStart = meet - 12;
+                holdEnd = meet + (pass ? 26 : 12);
+            }
             if (Hard) cruise += 1.5f;
             speed = cruise;
             float arrival = (meet - playerDistance) / expectedPace;
@@ -217,8 +259,8 @@ namespace Redline
             if (pass) along = Mathf.Min(along, playerDistance - 17);
             laneOffset = LaneAt(along);
             previousPose = currentPose = RoutePoint(along, laneOffset);
-            Vector2 forward = DirectionAt(along);
-            previousHeading = heading = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg - 90;
+            pathForward = DirectionAt(along);
+            previousHeading = heading = Mathf.Atan2(pathForward.y, pathForward.x) * Mathf.Rad2Deg - 90;
             car.SetPositionAndRotation(currentPose, Quaternion.Euler(0, 0, heading));
             outsideTime = age = gain = 0;
             retired = counted = false;
@@ -234,8 +276,9 @@ namespace Redline
 
         float PassingLane(float distance)
         {
-            float t = distance < meet ? Mathf.InverseLerp(start, meet, distance)
-                : Mathf.InverseLerp(end, meet, distance);
+            float release = track.IsGriefer && Overtaking ? trigger + 110 : end;
+            float t = distance < meet ? Mathf.InverseLerp(start, holdStart, distance)
+                : Mathf.InverseLerp(release, holdEnd, distance);
             return Mathf.SmoothStep(0, 1, t);
         }
 
@@ -282,11 +325,24 @@ namespace Redline
             float right = lo == hazards.HazardCount ? 0 : Clearance(lo);
             if (a < meet && meet < b)
             {
-                if (station < meet) { b = meet; right = lane; }
-                else { a = meet; left = lane; }
+                if (station < meet) { b = holdStart; right = lane; }
+                else { a = holdEnd; left = lane; }
             }
-            return Mathf.SmoothStep(left, right, Mathf.InverseLerp(a, b, station));
+            float offset = Mathf.SmoothStep(left, right, Mathf.InverseLerp(a, b, station));
+            if (panic > 0)
+            {
+                // Swing wide, then cut inward under braking. This arc lives
+                // entirely inside the protected gap and ends before contact.
+                float approach = direction * (meet - station);
+                float sweep = Overtaking ? 1.25f * Pulse(approach, 5, 31, 59)
+                    : 2.1f * Pulse(approach, 5, 27, 52);
+                offset += side * panic * sweep;
+            }
+            return offset;
         }
+
+        static float Pulse(float x, float from, float peak, float to) =>
+            Mathf.SmoothStep(0, 1, x < peak ? Mathf.InverseLerp(from, peak, x) : Mathf.InverseLerp(to, peak, x));
 
         // Average the road normal across several polyline segments so the
         // car cannot jump sideways or snap its heading at a segment join.
@@ -312,11 +368,14 @@ namespace Redline
             // bends and lane changes don't give it a burst of extra speed.
             float metresPerStation = Vector2.Distance(Path(along + .5f), Path(along - .5f));
             along += direction * speed * dt / Mathf.Clamp(metresPerStation, .65f, 1.5f);
-            laneOffset = Mathf.MoveTowards(laneOffset, LaneAt(along), dt * 7.5f);
+            laneOffset = Mathf.MoveTowards(laneOffset, LaneAt(along), dt * MaxLaneSpeed);
             currentPose = RoutePoint(along, laneOffset);
-            Vector2 forward = DirectionAt(along);
-            float target = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg - 90;
-            heading = Mathf.MoveTowardsAngle(heading, target, 82 * dt);
+            pathForward = DirectionAt(along);
+            // Yaw briefly into the cut, then recover grip. The same heading
+            // drives both the rendered car and its swept collision footprint.
+            SlipDegrees = panic > 0 ? side * direction * panic * 9 * Pulse(direction * (meet - along), 4, 16, 31) : 0;
+            float target = Mathf.Atan2(pathForward.y, pathForward.x) * Mathf.Rad2Deg - 90 + SlipDegrees;
+            heading = Mathf.MoveTowardsAngle(heading, target, MaxTurnRate * dt);
         }
 
         void LateUpdate()
@@ -325,6 +384,13 @@ namespace Redline
             float t = game.Paused ? 1 : Mathf.Clamp01((float)((Time.timeAsDouble - Time.fixedTimeAsDouble) / Time.fixedDeltaTime));
             car.SetPositionAndRotation(Vector2.Lerp(previousPose, currentPose, t),
                 Quaternion.Euler(0, 0, Mathf.LerpAngle(previousHeading, heading, t)));
+            if (brakeLight)
+            {
+                float power = BrakeDemand * fade;
+                bool visible = power > .01f;
+                if (brakeLight.enabled != visible) brakeLight.enabled = visible;
+                if (visible) brakeLight.color = new Color(1, 1, 1, power);
+            }
         }
 
         public bool Step(float playerDistance, Vector2 playerPosition, Vector2 playerVelocity,
@@ -353,8 +419,16 @@ namespace Redline
                 float timing = distance * pace / remaining;
                 target = Mathf.Clamp(timing, cruise - 4, cruise + 3);
             }
-            float bend = Vector2.Angle(DirectionAt(along), DirectionAt(along + 17 * direction));
+            float bend = Vector2.Angle(pathForward, DirectionAt(along + 17 * direction));
             target -= Mathf.InverseLerp(17, 57, bend) * (Overtaking ? 6 : 4);
+            if (panic > 0)
+            {
+                // Oncoming cars brake into the skid. Overtakers wait until
+                // they are safely clear, never brake-checking during the pass.
+                BrakeDemand = panic * (Overtaking ? Pulse(along - playerDistance, 9, 15, 26)
+                    : Pulse(distance, 6, 24, 33));
+                if (BrakeDemand > 0) target = Mathf.Min(target, cruise - 8 * BrakeDemand);
+            }
             if (Overtaking && !counted && along < playerDistance)
             {
                 // Yield if the projected catch would be in a narrow opening.
@@ -407,6 +481,7 @@ namespace Redline
 
         void SetFade(float value)
         {
+            if (fade == value) return;
             fade = value;
             foreach (var part in parts) part.color = new Color(1, 1, 1, value);
         }

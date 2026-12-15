@@ -6,7 +6,7 @@ namespace Redline
     [DefaultExecutionOrder(-80)]
     public sealed class RallyStage : MonoBehaviour
     {
-        public enum StageState { WaitingForThrottle, Racing, Tunnel, Finished, Caught, Crashed }
+        public enum StageState { WaitingForThrottle, Racing, Tunnel, Finished, Crashed = 5 }
         struct PaceNote { public float Distance; public string Text; }
         readonly List<PaceNote> notes = new List<PaceNote>();
         public StageState State { get; private set; } = StageState.WaitingForThrottle;
@@ -25,13 +25,7 @@ namespace Redline
         internal float RouteDistance => routeDistance;
         public int CompletionPercent => State==StageState.Finished ? 100 : Mathf.Clamp(Mathf.FloorToInt(
             (State==StageState.Tunnel ? game.Car.GuidedDistance : ProgressDistance)/game.Track.Length*100),0,99);
-        public float FogDistance { get; private set; } = -200;
-        public float FogGap => ChaseEnabled ? routeDistance - FogDistance : float.PositiveInfinity;
-        bool CanChase => game && game.IsRally && !game.Track.IsLevelThree && !game.Track.IsVoid;
-        public bool ChaseEnabled => CanChase &&
-            (game.Track.IsGriefer ? game.Menu.GrieferEnabled : MainMenu.JoeyEnabled);
         public string CurrentNote { get; private set; } = "STRAIGHT";
-        public float NoteDistance { get; private set; }
         public bool RestrictedActive { get; private set; }
         float ReturnTime => game.Menu.StrictShoulders ? 1f : 2f;
         public float RestrictedSecondsRemaining { get; private set; } = 2f;
@@ -40,16 +34,14 @@ namespace Redline
         public bool HazardWarningActive { get; private set; }
         public string HazardWarningText { get; private set; } = "";
         public float HazardWarningDistance { get; private set; }
-        public string NextTurnText { get; private set; } = "STRAIGHT";
-        public float NextTurnDistance { get; private set; }
         public RallyHazards Hazards { get; private set; }
         public GrieferTraffic Traffic { get; private set; }
         public VoidStage Void { get; private set; }
         RedlineBootstrap game;
-        float routeDistance, finishHold, fade, warningFlash, roadClearUntil;
-        int warningIndex = -1;
+        CrashBurst burst;
+        float routeDistance, finishHold, fade;
         float crashTime;
-        Texture2D pixel, vignette, joeyJumpscare;
+        Texture2D pixel;
         GUIStyle text, small, button;
         Font font;
 
@@ -87,12 +79,12 @@ namespace Redline
             routeDistance = game.Track.GetNearest(game.Car.transform.position).progress * game.Track.Length;
             CurrentNote = "STRAIGHT";
             RestrictedActive = HazardWarningActive = false;
-            RestrictedSecondsRemaining = ReturnTime; warningIndex = -1; warningFlash = roadClearUntil = 0;
+            RestrictedSecondsRemaining = ReturnTime;
             game.Car.Visual.gameObject.SetActive(true);
-            CrashBurst.ClearAll();
+            ClearCrash();
             if (Traffic) Traffic.ResetTraffic();
             game.Car.HoldForThrottle = game.IsRally;
-            ResetChase(0);
+            if (Hazards) Hazards.ResetStorm();
             if (Void)
             {
                 if (resume)
@@ -109,26 +101,11 @@ namespace Redline
             UpdateNote();
         }
 
-        void ResetChase(float position)
-        {
-            // Park the pursuit light before the road while the monster is off.
-            FogDistance = ChaseEnabled ? position - (game.Track.IsGriefer ? 56f : 90f) : -200f;
-            if (game.Atmosphere) game.Atmosphere.SetFog(FogDistance, ChaseEnabled);
-        }
-
-        public void ToggleChase()
-        {
-            if (!CanChase) return;
-            if (game.Track.IsGriefer) game.Menu.ToggleGriefer();
-            else MainMenu.ToggleJoey();
-            ResetChase(routeDistance);
-        }
-
         public void Restart() { game.StartLevel(game.Track.Layout); }
         public void ReturnToMenu() { game.ReturnToMenu(); }
         public void RecoverCar()
         {
-            if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed) { Restart(); return; }
+            if (State == StageState.Finished || State == StageState.Crashed) { Restart(); return; }
             if (game.Car.IsOilSpinning || State == StageState.Tunnel) return;
             if (HasStarted) assisted = true;
             float recovery = Mathf.Max(Void ? 5 : 0, ProgressDistance-12);
@@ -216,6 +193,11 @@ namespace Redline
                     routeDistance = distance;
                     ProgressDistance = Mathf.Max(ProgressDistance, distance);
                 }
+                if (game.Track.IsGriefer && Hazards.StepStorm(routeDistance, surface.distance) && !game.Menu.Noclip)
+                {
+                    Crash();
+                    return;
+                }
                 if (game.Track.IsLevelThree && !CheckGates())
                 {
                     Crash();
@@ -237,27 +219,8 @@ namespace Redline
                     }
                     return;
                 }
-                if (ChaseEnabled)
-                {
-                    float fogSpeed = 2f * (12f + Mathf.Min(.8f, Elapsed / 180) + Mathf.Clamp((FogGap - 35) * .22f, 0, 11));
-                    if (game.Track.IsGriefer)
-                    {
-                        float forwardSpeed = Vector2.Dot(game.Car.Velocity, surface.tangent);
-                        float followSpeed = Mathf.Max(12.5f, forwardSpeed * .9f);
-                        float catchUp = Mathf.Clamp((FogGap - 22) * .26f, 0, 20);
-                        fogSpeed = Mathf.Min(followSpeed + catchUp, 72);
-                    }
-                    FogDistance += fogSpeed * dt;
-                    if (game.Menu.Noclip) FogDistance = Mathf.Min(FogDistance, routeDistance - 6);
-                }
-                game.Atmosphere.SetFog(FogDistance, ChaseEnabled);
                 UpdateNote();
-                if (!game.Menu.Noclip && ChaseEnabled && FogGap <= 6)
-                {
-                    State = StageState.Caught; game.Car.Running = false; game.Car.Engine.SetPaused(true);
-                    if (Traffic) Traffic.StopTraffic();
-                }
-                else if (!RestrictedActive && GatesCleared == Hazards.GateCount && ProgressDistance > game.Track.Length - 85
+                if (!RestrictedActive && GatesCleared == Hazards.GateCount && ProgressDistance > game.Track.Length - 85
                     && Vector2.Distance(game.Car.transform.position, Hazards.TunnelEntrance) < 24)
                 {
                     State = StageState.Tunnel;
@@ -275,7 +238,6 @@ namespace Redline
             {
                 if (Void) Void.Ending(game.Car.GuidedDistance);
                 if (Traffic) Traffic.DriveAway(game.Car.GuidedDistance, dt);
-                // The chase and stage clock stop at shelter; the car finishes the drive.
                 if (game.Car.GuidedDistance >= game.Track.Length - .1f)
                 {
                     // The car is fully under the roof (or in black). End the
@@ -292,12 +254,22 @@ namespace Redline
             }
         }
 
+        internal void ClearCrash()
+        {
+            if (burst) burst.Hide();
+        }
+
         void Crash()
         {
             if (Void) Void.Fall();
-            else CrashBurst.Create(game.Car.RenderPosition);
+            else
+            {
+                if (!burst) burst = CrashBurst.Create(game);
+                burst.Show();
+            }
             if (Traffic) Traffic.StopTraffic();
             State = StageState.Crashed;
+            if (game.Track.IsGriefer) game.Atmosphere.StopStorm();
             crashTime = Time.unscaledTime;
             game.Car.Visual.gameObject.SetActive(Void && Void.Engulfed);
             game.Car.Running = false;
@@ -306,10 +278,9 @@ namespace Redline
 
         void Update()
         {
-            bool ended = State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed;
+            bool ended = State == StageState.Finished || State == StageState.Crashed;
             bool showEnd = State!=StageState.Crashed || Time.unscaledTime-crashTime>1.4f;
             fade = Mathf.MoveTowards(fade, ended&&showEnd ? 1 : 0, Time.unscaledDeltaTime * (State==StageState.Crashed?.6f:1.8f));
-            warningFlash = Mathf.MoveTowards(warningFlash,0,Time.unscaledDeltaTime*1.6f);
         }
 
         void BuildNotes()
@@ -357,22 +328,14 @@ namespace Redline
         {
             float lookAhead = Mathf.Clamp(game.Car.SpeedMph * 1.3f + 110, 160, 330);
             UpdateHazardWarning(lookAhead);
-            NextTurnText = "KEEP STRAIGHT"; NextTurnDistance = Mathf.Max(0,game.Track.Length-routeDistance);
-            foreach (var turn in notes)
-            {
-                if (turn.Distance < routeDistance-15 || !(turn.Text.StartsWith("HAIRPIN") || turn.Text.StartsWith("SHARP")
-                    || turn.Text.StartsWith("LONG") || turn.Text.StartsWith("MEDIUM"))) continue;
-                NextTurnText = turn.Text; NextTurnDistance = Mathf.Max(0,turn.Distance-routeDistance); break;
-            }
             foreach (var note in notes)
             {
                 float ahead = note.Distance - routeDistance;
                 if (ahead < -15) continue;
-                NoteDistance = Mathf.Max(0, ahead);
                 CurrentNote = ahead > lookAhead ? "STRAIGHT" : note.Text;
                 return;
             }
-            CurrentNote = "KEEP STRAIGHT — TUNNEL"; NoteDistance = Mathf.Max(0, game.Track.Length-routeDistance);
+            CurrentNote = "KEEP STRAIGHT — TUNNEL";
         }
 
         void UpdateHazardWarning(float range)
@@ -386,12 +349,6 @@ namespace Redline
                     if (distance <= range) next = i;
                     break;
                 }
-            if (next != warningIndex)
-            {
-                if (next >= 0) warningFlash = 1;
-                else if (warningIndex >= 0) roadClearUntil = Time.unscaledTime + .9f;
-                warningIndex = next;
-            }
             HazardWarningActive = next >= 0;
             HazardWarningText = next >= 0 ? Hazards.HazardLabels[next] : "";
             HazardWarningDistance = next >= 0 ? Mathf.Max(0,Hazards.HazardDistances[next]-routeDistance) : 0;
@@ -401,7 +358,6 @@ namespace Redline
         {
             if (pixel) return;
             pixel = new Texture2D(1,1); pixel.SetPixel(0,0,Color.white); pixel.Apply();
-            joeyJumpscare = Resources.Load<Texture2D>("JoeyJumpscare");
             font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Liberation Sans" },28);
             text = new GUIStyle(GUI.skin.label) { font = font, fontSize = 34, fontStyle=FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter, padding = new RectOffset(), margin = new RectOffset() };
@@ -415,11 +371,11 @@ namespace Redline
             if (!game || !game.Started || game.Intro.Active || (!game.IsRally && !game.Paused)) return;
             if (game.Menu.ShowingInfo) return;
             if (Void && !game.Paused && State != StageState.Crashed) return;
+            if (!game.Paused && State != StageState.Finished && State != StageState.Crashed &&
+                Event.current.type != EventType.Repaint) return;
             PrepareGui();
             Color oldColor = GUI.color; Matrix4x4 oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.identity;
-            if (ChaseEnabled && !game.Paused && State == StageState.Racing && FogGap < 21 && game.GetComponent<RoadEntity>().IsGrieferActive)
-                DrawGrieferVignette();
             float scale = Mathf.Min(Screen.width/1600f,Screen.height/900f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)*.5f,(Screen.height-900*scale)*.5f),Quaternion.identity,Vector3.one*scale);
             if (game.Paused)
@@ -436,49 +392,22 @@ namespace Redline
                 }
             }
             else if (State==StageState.Crashed && Time.unscaledTime-crashTime<1.4f) { }
-            else if (State == StageState.Finished || State == StageState.Caught || State == StageState.Crashed)
+            else if (State == StageState.Finished || State == StageState.Crashed)
             {
-                bool joeyCaught = State == StageState.Caught && !game.Track.IsGriefer && !game.GetComponent<RoadEntity>().IsGrieferActive;
-                if (joeyCaught && joeyJumpscare)
+                GUI.color = new Color(.025f,.031f,.038f,fade*.96f);
+                GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel);
+                GUI.color = Color.white;
+                string result = State == StageState.Finished ? "STAGE COMPLETE" : crashReason;
+                GUI.Label(new Rect(400,320,800,56), result, text);
+                GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
+                if (State == StageState.Finished)
                 {
-                    GUI.matrix = Matrix4x4.identity;
-                    GUI.color = Color.white;
-                    GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), joeyJumpscare, ScaleMode.StretchToFill, true);
-                    GUI.color = new Color(.18f, 0f, 0f, .16f + .10f * Mathf.Sin(Time.unscaledTime * 16f));
-                    GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), pixel);
-                    GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width-1600*scale)*.5f,(Screen.height-900*scale)*.5f),Quaternion.identity,Vector3.one*scale);
+                    if (!assisted && game.Menu.Progress.Unlocked(runVehicle))
+                        RallyProgress.DrawMedal(pixel, 800, 290, game.Track.Layout, Elapsed);
+                    GUI.Label(new Rect(275,412,1050,32),resultDetail,small);
                 }
-                else
-                {
-                    GUI.color = new Color(.025f,.031f,.038f,fade*.96f);
-                    GUI.DrawTexture(new Rect(-1600,-900,4800,2700),pixel);
-                }
-                GUI.color=Color.white;
-                string result = State == StageState.Finished ? "STAGE COMPLETE" : State == StageState.Crashed ? crashReason
-                    : game.Track.IsGriefer ? "GRIEFER CAUGHT YOU" : game.GetComponent<RoadEntity>().IsGrieferActive ? "IT CAUGHT YOU" : "JOEY CAUGHT YOU";
-                if (joeyCaught)
-                {
-                    GUI.color = new Color(0, 0, 0, .58f);
-                    GUI.DrawTexture(new Rect(320, 610, 960, 180), pixel);
-                    GUI.color = Color.white;
-                    GUI.Label(new Rect(400,620,800,56), result, text);
-                    GUI.Label(new Rect(500,680,600,32),TimeString(Elapsed),small);
-                    if (GUI.Button(new Rect(570,735,210,50),"Retry",button)) Restart();
-                    if (GUI.Button(new Rect(820,735,210,50),"Main menu",button)) ReturnToMenu();
-                }
-                else
-                {
-                    GUI.Label(new Rect(400,320,800,56), result, text);
-                    GUI.Label(new Rect(500,380,600,32),TimeString(Elapsed),small);
-                    if (State == StageState.Finished)
-                    {
-                        if (!assisted && game.Menu.Progress.Unlocked(runVehicle))
-                            RallyProgress.DrawMedal(pixel, 800, 290, game.Track.Layout, Elapsed);
-                        GUI.Label(new Rect(275,412,1050,32),resultDetail,small);
-                    }
-                    if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
-                    if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
-                }
+                if (GUI.Button(new Rect(570,455,210,50),"Retry",button)) Restart();
+                if (GUI.Button(new Rect(820,455,210,50),"Main menu",button)) ReturnToMenu();
             }
             else
             {
@@ -510,15 +439,9 @@ namespace Redline
             game.EngineVolume = VolumeRow(382, "Engine", game.EngineVolume);
             game.CrashVolume = VolumeRow(434, "Crash SFX", game.CrashVolume);
 
-            var dashboard = new Rect(560,504,CanChase ? 230 : 480,48);
+            var dashboard = new Rect(560,504,480,48);
             if (!Void && GUI.Button(dashboard, game.DashboardVisible ? "Dashboard: on" : "Dashboard: off",button))
                 game.ToggleDashboard();
-            if (CanChase)
-            {
-                string chaser = game.Track.IsGriefer ? "Griefer" : "Joey";
-                if (GUI.Button(new Rect(810,504,230,48),chaser + (ChaseEnabled ? ": on" : ": off"),button))
-                    ToggleChase();
-            }
             if (GUI.Button(new Rect(560,572,150,50),"Resume",button)) game.TogglePause();
             if (GUI.Button(new Rect(725,572,150,50),"Info  (I / Y)",button)) game.Menu.ShowInfo();
             if (GUI.Button(new Rect(890,572,150,50),"Main menu",button)) ReturnToMenu();
@@ -533,44 +456,12 @@ namespace Redline
             return value;
         }
 
-        void DrawGrieferVignette()
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            if (!vignette)
-            {
-                const int size = 128;
-                vignette = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-                var colors = new Color[size * size];
-                for (int y = 0; y < size; y++)
-                    for (int x = 0; x < size; x++)
-                    {
-                        var point = new Vector2(x + .5f, y + .5f) * (2f / size) - Vector2.one;
-                        float edge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.56f, 1.18f, point.magnitude));
-                        colors[y * size + x] = new Color(.23f, .005f, .014f, edge);
-                    }
-                vignette.SetPixels(colors);
-                vignette.Apply();
-            }
-            float strength = Mathf.SmoothStep(0, .83f, Mathf.InverseLerp(21, 7, FogGap));
-            Color previous = GUI.color;
-            GUI.color = new Color(1, 1, 1, strength);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), vignette);
-            GUI.color = previous;
-        }
-
         void DrawPaceCard()
         {
             if (State == StageState.Racing && Traffic && Traffic.WarningActive)
                 Type(new Rect(250,30,1100,40),
                     (Traffic.Overtaking ? "car behind" : "oncoming car") + " / passing on " + Traffic.PassingSide + " - " + Mathf.CeilToInt(Traffic.Gap) + " m",
                     30, new Color(1, .30f, .23f), true);
-            if(ChaseEnabled && State==StageState.Racing)
-            {
-                float danger=Mathf.InverseLerp(100,8,FogGap);
-                float shake=danger*danger*1.5f;
-                Color color=Color.Lerp(new Color(.9f,.9f,.9f),new Color(1,.05f,.02f),danger);
-                Type(new Rect(1150+Mathf.Sin(Time.unscaledTime*47)*shake,82+Mathf.Sin(Time.unscaledTime*61)*shake,410,30),"entity: "+Mathf.Max(0,Mathf.RoundToInt(FogGap))+" m",19,color,false);
-            }
         }
 
         void DrawRestrictedZone()
@@ -593,6 +484,6 @@ namespace Redline
             int hundredths = Mathf.Max(0, Mathf.RoundToInt(seconds * 100f));
             return (hundredths / 6000).ToString("00") + ":" + ((hundredths / 100) % 60).ToString("00") + "." + (hundredths % 100).ToString("00");
         }
-        void OnDestroy() { if (pixel) Destroy(pixel); if (vignette) Destroy(vignette); if (font) Destroy(font); }
+        void OnDestroy() { if (pixel) Destroy(pixel); if (font) Destroy(font); }
     }
 }

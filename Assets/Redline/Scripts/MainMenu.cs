@@ -15,8 +15,6 @@ namespace Redline
         public bool ShowingSettings { get; private set; }
         public bool ShowingInfo { get; private set; }
         // This setting lasts through retries and menu visits, and resets on a new launch.
-        public bool GrieferEnabled { get; private set; } = false;
-        public void ToggleGriefer() => GrieferEnabled = !GrieferEnabled;
         public bool VehicleImageLoaded => vehicle != null;
 
         readonly string[] choices = { "Start", "Vehicles", "Settings", "Info", "Quit" };
@@ -51,18 +49,10 @@ namespace Redline
         readonly Queue<double> settingsPresses = new Queue<double>(5);
         const string ShadowKey = "Redline.ShadowEnabled";
         public static bool ShadowEnabled => PlayerPrefs.GetInt(ShadowKey, 1) == 1;
-        public static bool JoeyEnabled { get; internal set; }
-
-        public static void ToggleJoey()
-        {
-            JoeyEnabled = !JoeyEnabled;
-            PlayerPrefs.SetInt("Redline.JoeyEnabled", JoeyEnabled ? 1 : 0);
-            PlayerPrefs.Save();
-        }
-
-        readonly string[] stages = { "Level 1", "Level 2", "Level 3", "Modifiers", "Back" };
-        readonly string[] extendedStages = { "Level 1", "Level 2", "Level 3", "The Void", "Modifiers", "Back" };
-        readonly string[] difficultyStages = { "Level 1", "Level 2", "Level 3", "The Void", "Difficulty", "Modifiers", "Back" };
+        readonly string[] stages = { "Level 1", "Level 2 / The Storm", "Level 3", "Modifiers", "Back" };
+        internal const string HiddenStageName = "???";
+        readonly string[] extendedStages = { "Level 1", "Level 2 / The Storm", "Level 3", HiddenStageName, "Modifiers", "Back" };
+        readonly string[] difficultyStages = { "Level 1", "Level 2 / The Storm", "Level 3", HiddenStageName, "Difficulty", "Modifiers", "Back" };
         bool extended;
         int selected;
         string[] ActiveChoices => showingModifiers ? modifiers : ShowingStages ? (difficultyAvailable ? difficultyStages : extended ? extendedStages : stages) : ShowingSettings ? settings : choices;
@@ -72,7 +62,6 @@ namespace Redline
 
         void Awake()
         {
-            JoeyEnabled = PlayerPrefs.GetInt("Redline.JoeyEnabled", 1) == 1;
             RandomLayout = PlayerPrefs.GetInt("Redline.RandomLayout", 0) != 0;
             TightClock = PlayerPrefs.GetInt("Redline.TightClock", 0) != 0;
             StrictShoulders = PlayerPrefs.GetInt("Redline.StrictShoulders", 0) != 0;
@@ -301,12 +290,6 @@ namespace Redline
         {
             if (!Game) return;
             ShowHome();
-            // Level 2 chooses its own artwork. Keep the original Level 1 Joey selection.
-            if (layout == Course.Level1)
-            {
-                var entity = Game.GetComponent<RoadEntity>();
-                if (entity) entity.SelectOriginalArtwork(false);
-            }
             Game.StartLevel(layout);
         }
 
@@ -444,18 +427,18 @@ namespace Redline
                 "Hitting a car or a solid obstacle ends the run.\n" +
                 "Oil reduces grip. On Level 2 it can spin you out.\n" +
                 "On Level 3, clear all 30 gates before time runs out.");
-            InfoSection(right, 370, "Traffic and pursuit",
+            InfoSection(right, 370, "Traffic and weather",
                 "Oncoming cars honk. Faster cars pass from behind.\n" +
                 "Keep the side named in the warning clear.\n" +
-                "When chased, watch the gap. Stopping lets it close.\n" +
-                "Take a clean line to keep your speed through turns.");
+                "In the storm, expect sudden braking and fallen debris.\n" +
+                "Stay between the tunnel walls and watch the exit.");
             InfoSection(left, 570, "Vehicles and records",
                 "Start in the Lexus. Levels 2 and 3 each unlock a car.\n" +
                 "Each car has a best time per level. Finish for bronze\n" +
                 "or meet the silver or gold time on the level list.\n" +
                 "Using R to recover blocks new times and unlocks.");
             InfoSection(right, 570, "Pause and modifiers",
-                "Esc or Start pauses for audio, dash and chase options.\n" +
+                "Esc or Start pauses for audio and dashboard options.\n" +
                 "M mutes audio. Tab toggles the overhead view.\n" +
                 "Use Modifiers for random obstacles, strict shoulders,\n" +
                 "the silver time limit and Level 2 lightning.");
@@ -480,7 +463,8 @@ namespace Redline
             if (PlainButton(new Rect(284, 392, 62, 56), "<", false)) Preview(preview - 1);
             if (PlainButton(new Rect(670, 392, 62, 56), ">", false)) Preview(preview + 1);
             Text(new Rect(824, 187, 560, 52), spec.Name, 34);
-            string status = !owned ? (Admin ? "Temporary access" : "Complete Level " + (preview + 1) + " to unlock")
+            string status = !owned ? (Admin ? "Temporary access" :
+                "Complete " + (preview == 3 ? HiddenStageName : "Level " + (preview + 1)) + " to unlock")
                 : spec == Game.Car.Spec ? "Selected" : "Available";
             Text(new Rect(824, 246, 540, 36), status, 22);
             Rating(824, 311, "Acceleration", $"{spec.Acceleration:0.0} m/s²");
