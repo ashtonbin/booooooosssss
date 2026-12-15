@@ -6,8 +6,7 @@ using UnityEngine;
 namespace Redline
 {
     /// <summary>
-    /// Seamless RPM/load-driven playback of the supplied engine recording.
-    /// Procedural synthesis remains available when the sample bank is absent.
+    /// Plays only the current vehicle's recorded RPM bank. A missing bank is silent.
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(AudioSource))]
     public sealed class HellcatEngineAudio : MonoBehaviour
@@ -25,10 +24,14 @@ namespace Redline
         volatile float targetSpeed;
         volatile float targetSlip;
         volatile float targetTunnelRoom;
+        internal volatile float PlaybackRate = 1f;
+        internal volatile bool VoidMuffled;
+        float voidLow, voidLow2, voidPole;
         volatile bool paused;
         int shiftSerial;
-        HellcatDsp synth;
-        SampledEngineDsp sampled;
+        VehicleSpec loadedSpec;
+        volatile SampledEngineDsp sampled;
+        SampledEngineDsp rendering;
         AudioSource source;
         AudioClip carrier;
         long renderedFrames;
@@ -41,19 +44,19 @@ namespace Redline
         public bool UsesRecording => sampled != null;
         public int RecordedLoopCount { get; private set; }
         public int SeparatedBlowerLoopCount { get; private set; }
+        public bool HasRecordedLimiter { get; private set; }
 
         void Awake()
         {
             int rate = AudioSettings.outputSampleRate;
             if (rate <= 0) rate = 48000;
-            synth = new HellcatDsp(rate);
-            LoadRecording(rate);
             earlyDelay = (int)(rate * .044f);
             sideDelay = (int)(rate * .087f);
             lateDelay = (int)(rate * .153f);
             tunnelDelay = new float[lateDelay + 1];
             roomSlew = 1 - (float)System.Math.Exp(-1.0 / (.065 * rate));
             roomLowPass = 1 - (float)System.Math.Exp(-2 * System.Math.PI * 790 / rate);
+            voidPole = 1 - (float)System.Math.Exp(-2 * System.Math.PI * 435 / rate);
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
@@ -62,35 +65,57 @@ namespace Redline
             source.volume = 1f;
             source.loop = true;
             // A looping silent carrier keeps OnAudioFilterRead running on every platform.
-            carrier = AudioClip.Create("V8 procedural audio carrier", 2048, 2, rate, false);
+            carrier = AudioClip.Create("Engine playback carrier", 2048, 2, rate, false);
             source.clip = carrier;
             source.Play();
         }
 
-        void LoadRecording(int outputRate)
+        public void ConfigureVehicle(VehicleSpec spec)
         {
+            if (loadedSpec == spec) return;
+            string folder = spec.AudioFolder;
             var loops = new List<EngineSampleLoop>();
-            foreach (AudioClip clip in Resources.LoadAll<AudioClip>("EngineAudio"))
+            int blowerCount = 0;
+            EngineSampleLoop limiter = null;
+            foreach (AudioClip clip in Resources.LoadAll<AudioClip>(folder))
             {
-                if (!clip.name.StartsWith("rpm_")) continue;
-                if (!float.TryParse(clip.name.Substring(4), NumberStyles.Float, CultureInfo.InvariantCulture, out float referenceRpm)) continue;
-                float[] mono = ReadMono(clip);
-                if (mono == null) continue;
-                AudioClip blowerClip = Resources.Load<AudioClip>("EngineAudio/blower_" + clip.name.Substring(4));
-                float[] blower = null;
-                if (blowerClip != null && blowerClip.samples == clip.samples && blowerClip.frequency == clip.frequency)
-                    blower = ReadMono(blowerClip);
-                if (blower != null) SeparatedBlowerLoopCount++;
-                // Extraction already matches phase and crossfades the splice.
-                // Both stems use the full recording's normalization and playback phase.
-                loops.Add(new EngineSampleLoop(mono, clip.frequency, referenceRpm, 1f, 0f, blower));
+                try
+                {
+                    if (spec.HasLimiter && clip.name == "limiter")
+                    {
+                        limiter = new EngineSampleLoop(ReadMono(clip), clip.frequency, RedeyeCar.RedlineRpm, spec.LimiterGain, 0f);
+                        continue;
+                    }
+                    if (!clip.name.StartsWith("rpm_", System.StringComparison.Ordinal)) continue;
+                    string suffix = clip.name.Substring(4);
+                    if (!int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out int referenceRpm)
+                        || loops.Exists(loop => loop.ReferenceRpm == referenceRpm)) continue;
+                    AudioClip blowerClip = Resources.Load<AudioClip>(folder + "/blower_" + suffix);
+                    float[] blower = null;
+                    if (blowerClip != null && blowerClip.samples == clip.samples && blowerClip.frequency == clip.frequency)
+                        blower = ReadMono(blowerClip);
+                    // These recordings already have phase-matched loop seams.
+                    loops.Add(new EngineSampleLoop(ReadMono(clip), clip.frequency, referenceRpm, 1f, 0f, blower));
+                    if (blower != null) blowerCount++;
+                }
+                catch (System.ArgumentException error)
+                {
+                    Debug.LogWarning($"Skipping {folder}/{clip.name}. {error.Message}", clip);
+                }
             }
             RecordedLoopCount = loops.Count;
-            if (loops.Count > 0) sampled = new SampledEngineDsp(outputRate, loops.ToArray());
+            SeparatedBlowerLoopCount = blowerCount;
+            HasRecordedLimiter = limiter != null;
+            int rate = AudioSettings.outputSampleRate;
+            sampled = loops.Count == 0 ? null : new SampledEngineDsp(rate > 0 ? rate : 48000,
+                loops.ToArray(), spec.ShiftSeconds, limiter, spec.TopMps, spec.LaunchAudioSeconds);
+            loadedSpec = spec;
         }
 
         static float[] ReadMono(AudioClip clip)
         {
+            if (clip.loadType != AudioClipLoadType.DecompressOnLoad)
+                throw new System.ArgumentException("Set the audio import mode to Decompress On Load.");
             var raw = new float[clip.samples * clip.channels];
             if (!clip.GetData(raw, 0)) return null;
             var mono = new float[clip.samples];
@@ -119,18 +144,38 @@ namespace Redline
         void OnAudioFilterRead(float[] data, int channels)
         {
             // Never access Unity objects, allocate, log, or acquire locks on the audio thread.
-            HellcatDsp engine = synth;
-            if (engine == null) return;
             SampledEngineDsp recording = sampled;
-            float master = Muted ? 0f : MasterVolume;
-            if (recording != null)
-                recording.Render(data, channels, targetRpm, targetThrottle, targetLoad, targetSpeed,
-                    targetSlip, master, RumbleVolume, WhineVolume, paused, Volatile.Read(ref shiftSerial));
-            else
-                engine.Render(data, channels, targetRpm, targetThrottle, targetLoad, targetSpeed,
-                    targetSlip, master, RumbleVolume, WhineVolume, paused, Volatile.Read(ref shiftSerial));
+            if (recording != rendering)
+            {
+                // Do not carry tunnel reflections across vehicle changes.
+                System.Array.Clear(tunnelDelay, 0, tunnelDelay.Length);
+                tunnelMix = roomLow = 0;
+                voidLow = voidLow2 = 0;
+                rendering = recording;
+            }
+            if (recording == null)
+            {
+                System.Array.Clear(data, 0, data.Length);
+                lastBlockPeak = 0;
+                return;
+            }
+            recording.Render(data, channels, targetRpm, targetThrottle, targetLoad, targetSpeed,
+                targetSlip, Muted ? 0f : MasterVolume, RumbleVolume, WhineVolume, paused, Volatile.Read(ref shiftSerial), PlaybackRate);
             float peak = 0;
             float engineVolume = EngineVolume;
+            // The recorded engine is mono at this point. Filter once per frame,
+            // downstream of the gearbox and sample cursors, only in The Void.
+            if (VoidMuffled && channels > 0)
+            {
+                engineVolume *= .32f;
+                for (int i = 0; i <= data.Length - channels; i += channels)
+                {
+                    voidLow += (data[i] - voidLow) * voidPole;
+                    voidLow2 += (voidLow - voidLow2) * voidPole;
+                    for (int c = 0; c < channels; c++) data[i + c] = voidLow2;
+                }
+            }
+            else voidLow = voidLow2 = 0;
             float roomGoal = paused || Muted ? 0 : targetTunnelRoom;
             if (channels > 0 && (roomGoal > 0 || tunnelMix > .0001f))
             {
@@ -151,7 +196,7 @@ namespace Redline
         float ApplyTunnelRoom(float[] data, int channels, float engineVolume, float roomGoal)
         {
             // Short, damped reflections off each wall and the longer tunnel behind the car.
-            // The filter runs on the existing engine signal before the Hellcat volume control.
+            // The filter runs on the recording before the engine volume control.
             float peak = 0;
             int frames = data.Length / channels;
             for (int frame = 0; frame < frames; frame++)

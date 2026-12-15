@@ -55,7 +55,7 @@ namespace Redline
             RefreshArtwork();
         }
         public bool UsesOriginalArtwork => originalSelected;
-        public bool IsGrieferActive => useOriginalArtwork;
+        public bool IsGrieferActive => useOriginalArtwork && game.Rally.ChaseEnabled;
 
         public void SelectOriginalArtwork(bool original)
         {
@@ -200,7 +200,7 @@ namespace Redline
             float bassReach = Mathf.InverseLerp(150, 8, rally.FogGap);
             float level = useOriginalArtwork ? .65f + .34f * bassReach * bassReach : .11f + .21f * Proximity * Proximity;
             float teeth = grieferStage && chasing ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(43, 10, rally.FogGap)) : 0;
-            float fade = 1 - Mathf.Exp(-Time.unscaledDeltaTime * (sheltered ? 25 : 5));
+            float fade = visible ? 1 - Mathf.Exp(-Time.unscaledDeltaTime * (sheltered ? 25 : 5)) : 1;
             if (presence)
             {
                 float goal = chasing ? level * (1 - .12f * teeth) * game.Master : 0;
@@ -212,13 +212,23 @@ namespace Redline
         void LateUpdate()
         {
             if(!face || !material || !game.Rally) return;
-            bool visible=game.IsRally&&game.Started&&game.Rally.HasStarted&&game.Rally.State!=RallyStage.StageState.Finished;
+            bool visible = game.Started && game.Rally.ChaseEnabled && game.Rally.HasStarted
+                && game.Rally.State != RallyStage.StageState.Finished;
             face.SetActive(visible);
             if (mist) mist.SetActive(visible && useOriginalArtwork);
             if (mistFront) mistFront.SetActive(visible && useOriginalArtwork);
             Proximity=visible?Mathf.InverseLerp(100,8,game.Rally.FogGap):0;
             UpdateChaseAudio(visible);
-            if(!visible)return;
+            if (!visible)
+            {
+                if (game.Started && game.Rally.Void)
+                {
+                    var stage = game.Rally.Void;
+                    float rumble = .052f * stage.Proximity * stage.Proximity + .047f * stage.ImpactPulse;
+                    ShakeCamera(1, rumble * Mathf.Min(1, Time.deltaTime * 60));
+                }
+                return;
+            }
             float distance=game.Rally.FogDistance;
             var road=game.Track.GetAtDistance(Mathf.Max(0,distance));
             WorldPosition=road.point+road.tangent*Mathf.Min(0,distance);
@@ -246,10 +256,14 @@ namespace Redline
                 float animationStep = game.Rally.Elapsed * 14;
                 int poseIndex = Mathf.FloorToInt(animationStep) % GrieferPoses.Length;
                 var pose = GrieferPoses[poseIndex];
-                Vector2 snappedPosition = WorldPosition + pose.offset;
+                // Anchor the chase to its real road distance. Keep the face
+                // and its existing jump cuts upright as the view banks.
+                Quaternion view = game.Track.ForwardGriefer ? game.View.transform.rotation : Quaternion.identity;
+                Vector2 snappedPosition = WorldPosition + (Vector2)(view * (Vector3)pose.offset);
                 face.transform.position = new Vector3(snappedPosition.x, snappedPosition.y, -.30f);
                 face.transform.localScale = new Vector3(17 * pose.scale, 17 * pose.scale, 1);
-                face.transform.rotation = Quaternion.Euler(0, 0, pose.angle);
+                face.transform.rotation = view * Quaternion.Euler(0, 0, pose.angle);
+                mist.transform.rotation = mistFront.transform.rotation = view;
                 float burst = Mathf.Exp(-3 * (animationStep - Mathf.Floor(animationStep)));
                 float cloudSize = 40 * pose.scale + 5 * burst;
                 mist.transform.position = new Vector3(WorldPosition.x, WorldPosition.y, -.28f);
@@ -261,6 +275,13 @@ namespace Redline
                 mistFrontMaterial.SetFloat("_Clock", game.Rally.Elapsed);
                 mistFrontMaterial.SetFloat("_Burst", burst);
             }
+            else if (joeyArtwork)
+            {
+                face.transform.position = new Vector3(WorldPosition.x, WorldPosition.y, -.30f);
+                float longest = Mathf.Max(joeyAspect, 1f);
+                face.transform.localScale = new Vector3(17f * joeyAspect / longest, 17f / longest, 1f);
+                face.transform.rotation = Quaternion.identity;
+            }
             else
             {
                 face.transform.position=new Vector3(WorldPosition.x,WorldPosition.y,-.30f);
@@ -270,11 +291,15 @@ namespace Redline
                 face.transform.localScale=new Vector3(size*bounds.z/longest*(1+.06f*Mathf.Sin(Time.time*17)),size*bounds.w/longest,1);
                 face.transform.rotation=Quaternion.Euler(0,0,Mathf.Sin(Time.time*9)*7);
             }
-            if(!game.Paused&&game.Rally.State==RallyStage.StageState.Racing&&!game.Overview)
-            {
-                float amount=Proximity*Proximity*.18f;
-                game.View.transform.position+=new Vector3(Mathf.Sin(Time.time*47)+.4f*Mathf.Sin(Time.time*79),Mathf.Sin(Time.time*53),0)*amount;
-            }
+            ShakeCamera(Proximity, .18f);
+        }
+
+        void ShakeCamera(float proximity, float strength)
+        {
+            if (proximity <= 0 || game.Paused || game.Overview || game.Rally.State != RallyStage.StageState.Racing) return;
+            float amount = proximity * proximity * strength;
+            game.View.transform.position += new Vector3(Mathf.Sin(Time.time*47) + .4f*Mathf.Sin(Time.time*79),
+                Mathf.Sin(Time.time*53), 0) * amount;
         }
         void OnDestroy()
         {

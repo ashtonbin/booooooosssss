@@ -1,10 +1,11 @@
-using UnityEngine;
+﻿using UnityEngine;
 namespace Redline
 {
     // Deliberately abrupt meme cutaway: one still image and one oversized impact.
     public sealed class CrashBurst : MonoBehaviour
     {
         RedlineBootstrap game;
+        AudioSource impact;
         Texture2D image;
         float age;
         public int EmittedParticles => 0;
@@ -22,12 +23,22 @@ namespace Redline
         {
             game=FindFirstObjectByType<RedlineBootstrap>();
             image=Resources.Load<Texture2D>("CrashExplosionImage");
-            var audio=gameObject.AddComponent<AudioSource>();
-            audio.clip=Resources.Load<AudioClip>("EntityAudio/CrashImpact");
-            audio.spatialBlend=0;audio.volume=game&&!game.Muted?game.Master*.85f:0;
-            audio.Play();Destroy(gameObject,3.2f);
+            impact=gameObject.AddComponent<AudioSource>();
+            impact.clip=Resources.Load<AudioClip>("EntityAudio/CrashImpact");
+            impact.spatialBlend=0;
+            ApplyVolume();
+            impact.Play();Destroy(gameObject,3.2f);
         }
-        void Update(){age+=Time.deltaTime;}
+        void ApplyVolume()
+        {
+            // 100% retains the original impact mix.
+            impact.volume = game && !game.Muted ? game.Master * game.CrashVolume * .85f : 0;
+        }
+        void LateUpdate()
+        {
+            age += Time.deltaTime;
+            ApplyVolume();
+        }
         void OnGUI()
         {
             if(!image||!game||game.Rally.State!=RallyStage.StageState.Crashed||age>1.4f)return;

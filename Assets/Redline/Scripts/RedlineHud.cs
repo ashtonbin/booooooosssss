@@ -1,8 +1,8 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Redline
 {
-    /// <summary>The only screen overlay: a live Charger-style instrument cluster.</summary>
+    /// <summary>Optional live instrument cluster shared by all player vehicles.</summary>
     public sealed class RedlineHud : MonoBehaviour
     {
         public RedlineBootstrap Game;
@@ -10,13 +10,15 @@ namespace Redline
         static readonly Vector2 TachCenter = new Vector2(165, 170), SpeedCenter = new Vector2(824, 170);
         static readonly Color White = new Color(.92f, .96f, .96f), SoftWhite = new Color(.63f, .73f, .79f);
         static readonly Color Red = new Color(.94f, .135f, .10f), Cyan = new Color(.12f, .69f, 1f);
-        Texture2D face, details, stroke, rpmMask, emblem;
+        Texture2D face, details, stroke, rpmMask;
+        VehicleSpec badgeVehicle;
+        string badgeMake, badgeModel;
         Material rpmMaterial;
         Font font;
         GUIStyle type;
         float shownRpm = 850, shownSpeed, logoOpacity;
         public float LogoOpacity => logoOpacity;
-        public bool EmblemLoaded => emblem != null;
+        public bool EmblemLoaded => !string.IsNullOrEmpty(badgeModel);
         public float RpmFillFraction => Mathf.Clamp01(shownRpm / 8000f);
 
         public Rect ScreenBounds
@@ -38,7 +40,6 @@ namespace Redline
             face = BakeFace(false);
             details = BakeFace(true);
             rpmMask = BakeRpmMask();
-            emblem = Resources.Load<Texture2D>("HellcatEmblem");
             Shader fillShader = Resources.Load<Shader>("DashboardFill");
             if (fillShader) rpmMaterial = new Material(fillShader) { name = "Continuous red RPM fill" };
             else Debug.LogError("DashboardFill.shader is missing from Resources.");
@@ -47,16 +48,25 @@ namespace Redline
         void Update()
         {
             if (!Game || !Game.Car) return;
+            if (badgeVehicle != Game.Car.Spec)
+            {
+                badgeVehicle = Game.Car.Spec;
+                int split = badgeVehicle.Name.IndexOf(' ');
+                badgeMake = split < 0 ? "" : badgeVehicle.Name.Substring(0, split);
+                badgeModel = badgeVehicle.Name.Substring(split + 1);
+                logoOpacity = 0;
+            }
             float blend = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 13);
             shownRpm = Mathf.Lerp(shownRpm, Game.Car.Rpm, blend);
             shownSpeed = Mathf.Lerp(shownSpeed, Game.Car.SpeedMph, blend);
-            float goal = Game.Car.SpeedMph > 60 ? Mathf.InverseLerp(60, 100, Game.Car.SpeedMph) * .13f : 0;
+            float goal = Mathf.InverseLerp(60, badgeVehicle.TopMph, Game.Car.SpeedMph) * .13f;
             logoOpacity = Mathf.Lerp(logoOpacity, goal, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 4));
         }
 
         void OnGUI()
         {
             if (!Game || !Game.Car || !Game.Started || !Game.DashboardVisible || Game.Paused || Event.current.type != EventType.Repaint) return;
+            if (Game.Intro.Active || Game.Track.IsVoid) return;
             if (Game.IsRally && Game.Rally.State == RallyStage.StageState.Crashed) return;
             Prepare(); Rect bounds = ScreenBounds;
             Matrix4x4 previous = GUI.matrix; Color previousColor = GUI.color;
@@ -69,13 +79,13 @@ namespace Redline
                 Graphics.DrawTexture(bounds, rpmMask, rpmMaterial);
             }
             GUI.matrix = previous * Matrix4x4.TRS(new Vector3(bounds.x, bounds.y), Quaternion.identity, Vector3.one * (bounds.width / Width));
-            if (emblem && logoOpacity > .0001f)
+            if (EmblemLoaded && logoOpacity > .0001f)
             {
-                GUI.color = new Color(1f, .035f, .02f, logoOpacity);
-                GUI.DrawTexture(new Rect(157, 107, 160, 148), emblem, ScaleMode.ScaleToFit, true);
-                GUI.color = Color.white;
+                Color badge = new Color(1f, .035f, .02f, logoOpacity);
+                Label(new Rect(126, 113, 179, 26), badgeMake, 20, badge);
+                Label(new Rect(126, 138, 179, 44), badgeModel, 40, badge);
             }
-            // The fill and emblem sit behind all ticks, pointers and white readouts.
+            // The fill and badge sit behind all ticks, pointers and white readouts.
             GUI.DrawTexture(new Rect(0, 0, Width, Height), details, ScaleMode.StretchToFill, true);
             DrawTachometer(); DrawSpeedometer(); DrawAuxiliaryGauges(); DrawLowerStrip();
             GUI.matrix = previous; GUI.color = previousColor;
@@ -220,13 +230,14 @@ namespace Redline
                 c.Line(new Vector2(165, 94), new Vector2(662, 94), thickness, color); c.Arc(SpeedCenter, 78, 0, 360, thickness, color);
             }
             c.Line(new Vector2(281, 278), new Vector2(677, 278), 2.3f, Red);
+            int redlineTick = Mathf.RoundToInt(RedeyeCar.RedlineRpm / 100);
             for (int tick = 0; tick <= 80; tick++)
             {
                 float value = tick / 10f; bool major = tick % 10 == 0, half = tick % 5 == 0;
-                Color color = value >= 6.5f ? new Color(1, .28f, .12f) : new Color(.82f, .91f, .94f, major ? 1 : .74f);
+                Color color = tick >= redlineTick ? new Color(1, .28f, .12f) : new Color(.82f, .91f, .94f, major ? 1 : .74f);
                 c.Line(TachPoint(value, 143), TachPoint(value, major ? 126 : half ? 132 : 136), major ? 2.6f : 1.5f, color);
             }
-            for (int tick = 65; tick <= 80; tick += 2) c.Line(TachPoint(tick / 10f, 118), TachPoint(tick / 10f, 142), 3.1f, new Color(1, .19f, .07f, .90f));
+            for (int tick = redlineTick; tick <= 80; tick += 2) c.Line(TachPoint(tick / 10f, 118), TachPoint(tick / 10f, 142), 3.1f, new Color(1, .19f, .07f, .90f));
             for (int tick = 0; tick <= 44; tick++)
             {
                 float mph = tick * 5, angle = SpeedAngle(mph); bool major = mph <= 100 ? tick % 4 == 0 : (mph - 100) % 30 == 0;
@@ -321,7 +332,7 @@ namespace Redline
             }
             public Texture2D Texture()
             {
-                var result=new Texture2D(width,height,TextureFormat.RGBA32,true){name="Charger digital instrument cluster",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};
+                var result=new Texture2D(width,height,TextureFormat.RGBA32,true){name="Digital instrument cluster",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=2};
                 result.SetPixels(pixels);result.Apply(true,true);return result;
             }
         }

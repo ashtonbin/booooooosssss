@@ -24,8 +24,10 @@ namespace Redline
             public float idleRpm;
             public long renderedAudioFrames;
             public float idleAudioPeak;
+            public float engineVolume;
             public int recordedAudioLoops;
-            public int separatedBlowerLoops;
+            public int verifiedVehicles;
+            public string vehicle;
             public float zeroToSixtySeconds = -1;
             public float pullSpeedMph;
             public int pullGear;
@@ -42,7 +44,7 @@ namespace Redline
             public int idleSmokeParticles, launchSmokeParticles;
             public float launchWheelspin, smokeAtRoadSpeed;
             public bool startsOnMenu, vehicleMenuOpened, backReturnsHome;
-            public bool whineControlPersists, whinePropertyRoutes, mutePreservesMaster;
+            public bool engineControlPersists, enginePropertyRoutes, mutePreservesMaster;
             public List<string> screenshots = new List<string>();
             public List<string> errors = new List<string>();
         }
@@ -102,9 +104,9 @@ namespace Redline
 
         void Update()
         {
-            if (!finished && report != null && Time.realtimeSinceStartup - began > 20f)
+            if (!finished && report != null && Time.realtimeSinceStartup - began > 30f)
             {
-                report.errors.Add("Player verification exceeded its 20-second deadline.");
+                report.errors.Add("Player verification exceeded its 30-second deadline.");
                 Finish();
             }
         }
@@ -138,6 +140,48 @@ namespace Redline
             }
         }
 
+        // Check the actual runtime bindings without going through the garage's
+        // selection, unlock or save paths. Restore the chosen car before driving.
+        void CheckVehicles()
+        {
+            var car = game.Car;
+            var selected = car.Spec;
+            report.vehicle = selected.Key;
+            Require(VehicleSpec.All.Length == 4, "Missing vehicle configuration.");
+            try
+            {
+                VehicleSpec previous = null;
+                foreach (VehicleSpec spec in VehicleSpec.All)
+                {
+                    if (previous != null)
+                        Require(spec.Acceleration > previous.Acceleration && spec.TopMph > previous.TopMph
+                            && spec.Braking > previous.Braking
+                            && (spec.Index == 3 ? spec.Response == previous.Response : spec.Response > previous.Response)
+                            && spec.Stability > previous.Stability && spec.ShiftSeconds < previous.ShiftSeconds,
+                            spec.Name + " has unexpected performance or steering tuning.");
+                    previous = spec;
+                    car.ConfigureVehicle(spec);
+                    Require(car.Spec == spec && car.Visual && car.Visual.Body && car.Visual.Body.sprite
+                        && car.Visual.UsesDetailedTexture, spec.Name + " must load its detailed sprite.");
+                    var texture = car.Visual.Body.sprite.texture;
+                    Require(texture == Resources.Load<Texture2D>(spec.Key), spec.Name + " has the wrong texture.");
+                    Require(texture.width >= 512 && texture.height >= 1024 && texture.filterMode != FilterMode.Point,
+                        spec.Name + " requires smoothly filtered, high-resolution artwork.");
+                    Require(texture.isReadable && texture.GetPixel(0, 0).a < .05f,
+                        spec.Name + " needs a readable texture with a transparent background.");
+                    Require(car.Engine.UsesRecording && car.Engine.RecordedLoopCount >= 4,
+                        spec.Name + " must load its recorded RPM bank.");
+                    Require(car.Engine.HasRecordedLimiter == spec.HasLimiter,
+                        "Recorded limiter configuration mismatch for " + spec.Name);
+                    report.verifiedVehicles++;
+                }
+            }
+            finally { car.ConfigureVehicle(selected); }
+            var carTexture = car.Visual.Body.sprite.texture;
+            report.carTextureWidth = carTexture.width;
+            report.carTextureHeight = carTexture.height;
+        }
+
         IEnumerator CheckSequence()
         {
             // Bootstrap and this initializer can be called in either order.
@@ -147,16 +191,9 @@ namespace Redline
             Require(game.View.orthographic, "The game camera must be top-down orthographic.");
             Require(SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "Run the player with a graphics device to verify rendering.");
             Require(Screen.width > 0 && Screen.height > 0, "The player must have a drawable window.");
-            Require(game.Car.Visual && game.Car.Visual.Body && game.Car.Visual.Body.sprite, "The Charger sprite must be present.");
-            Require(game.Car.Visual.UsesDetailedTexture, "The reference-based Charger artwork must load.");
-            var carTexture = game.Car.Visual.Body.sprite.texture;
-            report.carTextureWidth = carTexture.width;
-            report.carTextureHeight = carTexture.height;
-            Require(carTexture.width >= 512 && carTexture.height >= 1024, "The detailed Charger texture must replace the pixel sprite.");
-            Require(carTexture.filterMode != FilterMode.Point, "The detailed car must use smooth texture filtering.");
-            Require(carTexture.GetPixel(0, 0).a < .05f, "The Charger sprite must have a transparent background.");
             report.startsOnMenu = !game.Started && !game.Car.Running && game.Menu;
             Require(report.startsOnMenu, "The game must open on the simple main menu.");
+            CheckVehicles();
             var cameraData = game.View.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             Require(cameraData && cameraData.antialiasing != UnityEngine.Rendering.Universal.AntialiasingMode.None,
                 "Camera edge anti-aliasing must be enabled.");
@@ -175,25 +212,25 @@ namespace Redline
                 }
             }
             Require(game.Car.Engine && game.Car.Engine.GetComponent<AudioSource>().isPlaying,
-                "The engine's procedural audio carrier must be playing.");
+                "The recorded engine's playback carrier must be running.");
 
             // Exercise both control entry points across Update frames without saving
             // test values to PlayerPrefs or changing the player's mix afterward.
-            float originalWhine = game.Whine;
+            float originalVolume = game.EngineVolume;
             float originalMaster = game.Master;
             bool originalMuted = game.Muted;
             try
             {
-                game.Car.Engine.WhineVolume = .07f;
+                game.Car.Engine.EngineVolume = .07f;
                 yield return null;
                 yield return null;
-                report.whineControlPersists = Mathf.Approximately(game.Car.Engine.WhineVolume, .07f)
-                    && Mathf.Approximately(game.Whine, .07f);
-                Require(report.whineControlPersists, "The engine's whine control must survive game Update frames.");
-                game.Whine = .79f;
+                report.engineControlPersists = Mathf.Approximately(game.Car.Engine.EngineVolume, .07f)
+                    && Mathf.Approximately(game.EngineVolume, .07f);
+                Require(report.engineControlPersists, "The engine volume must survive game Update frames.");
+                game.EngineVolume = .79f;
                 yield return null;
-                report.whinePropertyRoutes = Mathf.Approximately(game.Car.Engine.WhineVolume, .79f);
-                Require(report.whinePropertyRoutes, "The game's whine setting must change the live engine mix.");
+                report.enginePropertyRoutes = Mathf.Approximately(game.Car.Engine.EngineVolume, .79f);
+                Require(report.enginePropertyRoutes, "The engine setting must change the live mix.");
                 game.Master = .43f;
                 game.Muted = true;
                 yield return null;
@@ -204,7 +241,7 @@ namespace Redline
             }
             finally
             {
-                game.Whine = originalWhine;
+                game.EngineVolume = originalVolume;
                 game.Master = originalMaster;
                 game.Muted = originalMuted;
                 game.Car.Engine.Muted = originalMuted;
@@ -219,7 +256,7 @@ namespace Redline
             report.vehicleMenuOpened = game.Menu.ShowingVehicles;
             Require(report.vehicleMenuOpened && !game.Started, "Vehicles must open without starting the car.");
             yield return new WaitForEndOfFrame();
-            Require(game.Menu.VehicleImageLoaded, "The Hellcat PNG must appear on the Vehicles page.");
+            Require(game.Menu.VehicleImageLoaded, "The garage must show the selected vehicle preview.");
             Capture("vehicles.png");
             yield return null;
             yield return null;
@@ -240,25 +277,31 @@ namespace Redline
             report.idleCameraViewportX = carViewport.x;
             report.idleCameraViewportY = carViewport.y;
             var hud = game.GetComponent<RedlineHud>();
-            Require(hud.EmblemLoaded, "The transparent Hellcat emblem must load.");
+            Require(!game.DashboardVisible || hud.EmblemLoaded, "The visible dashboard must load its emblem.");
             report.logoBelowSixty = hud.LogoOpacity;
-            Require(report.logoBelowSixty < .001f, "The Hellcat emblem must remain hidden below60MPH.");
+            Require(report.logoBelowSixty < .001f, "The dashboard emblem must remain hidden below 60 MPH.");
             report.renderedAudioFrames = game.Car.Engine.RenderedFrames;
             report.idleAudioPeak = game.Car.Engine.LastBlockPeak;
+            report.engineVolume = game.EngineVolume;
             report.recordedAudioLoops = game.Car.Engine.RecordedLoopCount;
-            report.separatedBlowerLoops = game.Car.Engine.SeparatedBlowerLoopCount;
-            Require(game.Car.Engine.UsesRecording && report.recordedAudioLoops >= 3,
+            Require(game.Car.Engine.UsesRecording && report.recordedAudioLoops >= 4,
                 "The supplied recording must load as a bank of RPM loops.");
-            Require(report.separatedBlowerLoops == report.recordedAudioLoops,
-                "Every recorded RPM loop must load its phase-aligned blower stem.");
-            Require(report.renderedAudioFrames > 1000 && report.idleAudioPeak > .005f,
-                "The Unity audio callback must generate nonzero engine audio.");
+            float gain = game.Muted ? 0 : game.Master * game.EngineVolume * game.Rumble;
+            Require(report.renderedAudioFrames > 1000 && (gain == 0 || report.idleAudioPeak > .005f * gain),
+                "The Unity audio callback must play the engine recording when audible.");
             Require(report.idleRpm >= 750 && report.idleRpm <= 1000, "Idle RPM must remain stable.");
             yield return new WaitForEndOfFrame();
             Capture("idle.png");
             yield return null;
             yield return null;
 
+            // Hidden windows have no vertical sync. Pace them like a display
+            // so sub-millisecond frames don't evade the movement checks.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--capture-world") >= 0)
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 60;
+            }
             game.Recover();
             game.Car.TestInput = new Vector3(1, 0, 0);
             float accelerationStart = Time.fixedUnscaledTime;
@@ -281,8 +324,10 @@ namespace Redline
             report.pullSpeedMph = game.Car.SpeedMph;
             report.pullGear = game.Car.Gear;
             Require(report.pullSpeedMph >= 60, "Full throttle did not reach 60 MPH within 4.5 seconds.");
-            Require(report.zeroToSixtySeconds >= 3f && report.zeroToSixtySeconds <= 4.5f,
-                "0-60 must remain close to the Redeye reference.");
+            var spec = game.Car.Spec;
+            float expectedPull = 2.64f * VehicleSpec.All[0].Acceleration / spec.Acceleration;
+            Require(Mathf.Abs(report.zeroToSixtySeconds - expectedPull) < .35f,
+                spec.Name + " 0-60 time is outside its expected arcade tuning.");
             Require(report.pullGear >= 2, "The automatic gearbox must upshift under acceleration.");
             yield return new WaitForEndOfFrame();
             Capture("pulling.png");
@@ -291,7 +336,7 @@ namespace Redline
 
             Vector3 lastRender = game.Car.RenderPosition;
             float highStart = Time.unscaledTime;
-            while (game.Car.SpeedMph < 85 && Time.unscaledTime - highStart < 2.4f)
+            while (game.Car.SpeedMph < spec.TopMph - .05f && Time.unscaledTime - highStart < 3.5f)
             {
                 yield return new WaitForEndOfFrame();
                 float movement = Vector3.Distance(lastRender, game.Car.RenderPosition);
@@ -307,8 +352,9 @@ namespace Redline
             Require(game.Car.Wheelspin < .001f && report.smokeAtRoadSpeed < .02f,
                 "Launch smoke must stop as the tires hook up at road speed.");
             report.logoAboveSixty = hud.LogoOpacity;
-            Require(report.highSpeedMph > 70 && report.logoAboveSixty > .01f && report.logoAboveSixty <= .131f,
-                "The Hellcat emblem must fade in faintly above60MPH.");
+            Require(Mathf.Abs(report.highSpeedMph - spec.TopMph) < .1f, spec.Name + " must reach its own speed cap.");
+            Require(report.logoAboveSixty > .01f && report.logoAboveSixty <= .131f,
+                "The dashboard emblem must fade in faintly above 60 MPH.");
             Require(report.smoothMotionFrames > 10 && report.zeroMotionFrames == 0,
                 "Car presentation must move on every rendered frame during a sustained pull.");
             yield return new WaitForEndOfFrame();
@@ -334,19 +380,23 @@ namespace Redline
             yield return null;
             yield return null;
 
-            game.TogglePause();
+            // Restart at the grid. The normal resume path would save the mix to PlayerPrefs.
+            game.StartEngine();
             game.Recover();
             CircuitTrack.Surface start = game.Track.GetNearest(game.Car.transform.position);
             Vector2 normal = new Vector2(-start.tangent.y, start.tangent.x);
             game.Car.Teleport(start.point + normal * (game.Track.roadHalfWidth + game.Track.sidewalkWidth + 8), game.Car.transform.eulerAngles.z);
             game.Car.TestInput = new Vector3(1, 0, 0);
-            yield return new WaitForSecondsRealtime(.35f);
+            float grassStart = Time.fixedUnscaledTime;
+            while (Time.fixedUnscaledTime - grassStart < .35f) yield return new WaitForFixedUpdate();
             report.grassDetected = game.Car.IsGrass;
             Require(game.Car.Wheelspin < .001f && game.Car.Smoke.LiveParticleCount == 0,
                 "Road-tire smoke must not be emitted on grass.");
             report.grassSpeedMph = game.Car.SpeedMph;
             Require(report.grassDetected, "Leaving the sidewalk must select the grass surface.");
-            Require(report.grassSpeedMph < 4, "Grass must reduce traction and acceleration.");
+            float roadSpeed = spec.Acceleration * (Time.fixedUnscaledTime - grassStart) * 2.236936f;
+            Require(report.grassSpeedMph > roadSpeed * .55f && report.grassSpeedMph < roadSpeed * .85f,
+                "Grass must reduce acceleration while allowing recovery.");
             Require(!float.IsNaN(game.Car.Rpm) && !float.IsNaN(game.Car.SpeedMph), "Car state must remain finite.");
             game.Car.TestInput = Vector3.zero;
             game.Recover();
@@ -370,7 +420,11 @@ namespace Redline
 
         void Capture(string fileName)
         {
-            ScreenCapture.CaptureScreenshot(Path.Combine(outputDirectory, fileName));
+            // IMGUI is skipped by a hidden Windows player without a back buffer.
+            // Capture menu screenshots only when a normal display is available.
+            if (!game.Started && Array.IndexOf(Environment.GetCommandLineArgs(), "--capture-world") >= 0) return;
+            string path = Path.Combine(outputDirectory, fileName);
+            RallyPlayerCheck.CaptureFrame(game.View, path);
             report.screenshots.Add(fileName);
         }
 

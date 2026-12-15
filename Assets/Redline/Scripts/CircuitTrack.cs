@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace Redline
 {
+    public enum Course { Circuit, Level1, Level2, Level3, Level4 }
+
     /// <summary>Metre-scale road geometry for the original circuit or one open rally stage.</summary>
     public sealed class CircuitTrack : MonoBehaviour
     {
@@ -12,8 +14,14 @@ namespace Redline
         public Bounds Bounds { get; private set; }
         public Vector2 StartPosition { get; private set; }
         public float StartHeadingDegrees { get; private set; }
-        public bool IsRally { get; private set; }
-        public bool IsGriefer { get; private set; }
+        public Course Layout { get; private set; } = Course.Circuit;
+        public bool IsRally => Layout != Course.Circuit;
+        public bool IsGriefer => Layout == Course.Level2;
+        internal bool OriginalLevelTwo { get; set; }
+        public bool ForwardGriefer => IsGriefer && !OriginalLevelTwo;
+        public bool IsLevelThree => Layout == Course.Level3;
+        public bool Nightmare { get; internal set; }
+        public bool IsVoid => Layout == Course.Level4;
 
         // The first hairpin gets its own lighting beat, with clear road on either side.
         public bool IsGrieferRevealZone(float distance) => IsGriefer && distance >= 544 && distance <= 641;
@@ -37,7 +45,16 @@ namespace Redline
         float[] cumulative;
         Material grassMaterial, sidewalkMaterial, roadMaterial, paintMaterial;
         Texture2D grassTexture, sidewalkTexture, roadTexture, paintTexture;
+        Mesh voidRibbon;
         bool built;
+
+        void OnDestroy()
+        {
+            if (!IsVoid) return;
+            if (voidRibbon) Destroy(voidRibbon);
+            if (roadMaterial) Destroy(roadMaterial);
+            if (roadTexture) Destroy(roadTexture);
+        }
 
         public void Build()
         {
@@ -84,17 +101,24 @@ namespace Redline
             BuildMeshes(min, max, startTangent);
         }
 
-        public void BuildRally(bool griefer = false)
+        public void BuildRally(bool griefer = false) => BuildRally(griefer ? Course.Level2 : Course.Level1);
+
+        public void BuildRally(Course layout)
         {
             if (built) return;
             built = true;
-            IsRally = true;
-            IsGriefer = griefer;
-            roadHalfWidth = griefer ? 8.25f : 7f;
-            sidewalkWidth = griefer ? .55f : 1f;
+            Layout = layout;
+            roadHalfWidth = IsVoid ? 14 : IsLevelThree ? 6.55f : IsGriefer ? 8.25f : 7f;
+            sidewalkWidth = IsVoid ? 0 : IsLevelThree ? .75f : IsGriefer ? .55f : 1f;
+            if (ForwardGriefer)
+            {
+                BuildSweepingRoad();
+                FinishOpenRoad();
+                return;
+            }
             // Alternating technical sections, short straights, S bends and four
             // return hairpins. Separate road legs never cross or overlap.
-            Vector2[] knots = griefer ? GrieferKnots : new Vector2[] {
+            Vector2[] knots = IsVoid ? VoidStage.Route() : IsLevelThree ? LevelThreeKnots : IsGriefer ? GrieferKnots : new Vector2[] {
                 new Vector2(-120,-150), new Vector2(-60,-150), new Vector2(-20,-120), new Vector2(20,-120),
                 new Vector2(60,-155), new Vector2(105,-155), new Vector2(125,-115), new Vector2(125,-75),
                 new Vector2(170,-55), new Vector2(210,-90), new Vector2(250,-90), new Vector2(280,-50),
@@ -121,7 +145,7 @@ namespace Redline
                 new Vector2(905,590), new Vector2(845,590), new Vector2(800,630), new Vector2(750,630),
                 new Vector2(670,630)
             };
-            const int steps = 72;
+            int steps = IsVoid ? 48 : 72;
             Points = new Vector2[(knots.Length - 1) * steps + 1];
             cumulative = new float[Points.Length + 1];
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
@@ -142,8 +166,62 @@ namespace Redline
                 }
             }
             Points[Points.Length - 1] = knots[knots.Length - 1];
-            if (!griefer) ShortenOriginalRally();
+            if (Layout == Course.Level1) ShortenOriginalRally();
+            if (IsVoid)
+            {
+                float length = 0;
+                for (int i = 1; i < Points.Length; i++) length += Vector2.Distance(Points[i - 1], Points[i]);
+                for (int i = 0; i < Points.Length; i++) Points[i] *= VoidStage.Length / length;
+            }
             FinishOpenRoad();
+        }
+
+        // Three traverses linked by two return bends. The last straight fits the guided tunnel.
+        static readonly Vector2[] LevelThreeKnots =
+        {
+            new Vector2(0, 0), new Vector2(85, 0), new Vector2(133, 28),
+            new Vector2(180, 24), new Vector2(226, -14), new Vector2(285, -20),
+            new Vector2(332, -63), new Vector2(385, -63), new Vector2(427, -21),
+            new Vector2(490, -17), new Vector2(536, 23), new Vector2(593, 22),
+            new Vector2(650, -7), new Vector2(698, 1), new Vector2(726, 39),
+            new Vector2(718, 81), new Vector2(680, 106), new Vector2(610, 107),
+            new Vector2(553, 144), new Vector2(500, 144), new Vector2(450, 103),
+            new Vector2(390, 102), new Vector2(348, 70), new Vector2(297, 76),
+            new Vector2(260, 124), new Vector2(202, 136), new Vector2(160, 172),
+            new Vector2(108, 170), new Vector2(56, 131), new Vector2(4, 132),
+            new Vector2(-30, 163), new Vector2(-34, 204), new Vector2(-3, 241),
+            new Vector2(61, 248), new Vector2(116, 283), new Vector2(165, 278),
+            new Vector2(212, 232), new Vector2(270, 228), new Vector2(303, 269),
+            new Vector2(351, 292), new Vector2(408, 289), new Vector2(463, 248),
+            new Vector2(508, 254), new Vector2(546, 302), new Vector2(603, 315),
+            new Vector2(655, 288), new Vector2(702, 262), new Vector2(764, 262),
+            new Vector2(875, 262)
+        };
+
+        // Metres along the original stage, then bearing clockwise from north.
+        // Integrate heading instead of moving knots so all authored distances,
+        // including the lightning reveal and the straight portal, stay in sync.
+        static readonly (float metres, float bearing)[] GrieferBends =
+        {
+            (0, 0), (38, 0), (157, 32), (288, -24), (388, 12), (458, 8),
+            (525, 30), (668, -41), (818, 22), (902, 39), (1052, -31),
+            (1155, 13), (1230, 7), (1351, -40), (1493, 26), (1628, -32),
+            (1740, 0), (1860, 0)
+        };
+
+        void BuildSweepingRoad()
+        {
+            Points = new Vector2[1861];
+            int bend = 1;
+            for (int i = 1; i < Points.Length; i++)
+            {
+                if (i > GrieferBends[bend].metres) bend++;
+                var from = GrieferBends[bend - 1];
+                var to = GrieferBends[bend];
+                float t = Mathf.InverseLerp(from.metres, to.metres, i - .5f);
+                float angle = Mathf.SmoothStep(from.bearing, to.bearing, t) * Mathf.Deg2Rad;
+                Points[i] = Points[i - 1] + new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+            }
         }
 
         static readonly Vector2[] GrieferKnots =
@@ -208,6 +286,14 @@ namespace Redline
 
         void BuildMeshes(Vector2 min, Vector2 max, Vector2 startTangent)
         {
+            if (IsVoid)
+            {
+                roadTexture = MakeTexture(2);
+                roadMaterial = MakeMaterial(roadTexture);
+                roadMaterial.SetFloat("_VoidRoad", 1);
+                MakeRibbon("Asphalt", roadHalfWidth, 2, roadMaterial, .22f);
+                return;
+            }
             grassTexture = MakeTexture(0);
             sidewalkTexture = MakeTexture(1);
             roadTexture = MakeTexture(2);
@@ -299,12 +385,28 @@ namespace Redline
             return new Vector2(-tangent.y, tangent.x);
         }
 
+        internal void ApplyVoidRoad(VoidRoad road, Texture2D fragments)
+        {
+            var edges = new Vector2[Points.Length * 2];
+            var cuts = new Vector4[edges.Length];
+            for (int i = 0; i < Points.Length; i++)
+            {
+                var section = road.At(cumulative[i]);
+                edges[2*i] = edges[2*i+1] = section.edges;
+                cuts[2*i] = cuts[2*i+1] = section.cut;
+            }
+            voidRibbon.uv2 = edges;
+            voidRibbon.SetUVs(2, cuts);
+            roadMaterial.SetTexture("_VoidDebris", fragments);
+        }
+
         void MakeRibbon(string title, float halfWidth, int order, Material material, float textureScale)
         {
             int count = Points.Length;
             int rows = IsRally ? count : count + 1;
             Vector3[] vertices = new Vector3[rows * 2];
             Vector2[] uv = new Vector2[vertices.Length];
+            Vector2[] edges = IsVoid ? new Vector2[vertices.Length] : null;
             int[] triangles = new int[(rows - 1) * 6];
             for (int i = 0; i < rows; ++i)
             {
@@ -313,12 +415,20 @@ namespace Redline
                 vertices[i * 2 + 1] = p + n * halfWidth;
                 uv[i * 2] = (Vector2)vertices[i * 2] * textureScale;
                 uv[i * 2 + 1] = (Vector2)vertices[i * 2 + 1] * textureScale;
+                if (IsVoid)
+                {
+                    // Use the same signed road coordinates for paint, cut edges and physics.
+                    float s = cumulative[i];
+                    uv[i * 2] = new Vector2(halfWidth, s);
+                    uv[i * 2 + 1] = new Vector2(-halfWidth, s);
+                    edges[i * 2] = edges[i * 2 + 1] = new Vector2(-halfWidth, halfWidth);
+                }
                 if (i == rows - 1) continue;
                 int o = i * 6, j = i * 2;
                 triangles[o] = j; triangles[o + 1] = j + 1; triangles[o + 2] = j + 2;
                 triangles[o + 3] = j + 1; triangles[o + 4] = j + 3; triangles[o + 5] = j + 2;
             }
-            MakeMesh(title, vertices, uv, triangles, material, order);
+            MakeMesh(title, vertices, uv, triangles, material, order, edges);
         }
 
         void MakeEdge(string title, float offset)
@@ -378,7 +488,7 @@ namespace Redline
             MakeMesh("Start finish", vertices, uv, triangles, MakeMaterial(checker), 4);
         }
 
-        void MakeMesh(string title, Vector3[] vertices, Vector2[] uv, int[] triangles, Material material, int order)
+        void MakeMesh(string title, Vector3[] vertices, Vector2[] uv, int[] triangles, Material material, int order, Vector2[] edges = null)
         {
             GameObject child = new GameObject(title);
             child.transform.SetParent(transform, false);
@@ -386,6 +496,7 @@ namespace Redline
             child.transform.localPosition = new Vector3(0, 0, -order * .01f);
             Mesh mesh = new Mesh { name = title + " mesh" };
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
+            if (edges != null) { mesh.uv2 = edges; voidRibbon = mesh; }
             var vertexColors = new Color32[vertices.Length];
             for (int i = 0; i < vertexColors.Length; i++) vertexColors[i] = new Color32(255, 255, 255, 255);
             mesh.colors32 = vertexColors;
